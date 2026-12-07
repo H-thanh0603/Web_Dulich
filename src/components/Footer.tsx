@@ -37,11 +37,11 @@ export function Footer({
               Xe cabin đêm, homestay view biển mây, thuê xe máy &amp; lịch trình săn mây Tà Xùa · Y Tý · Mù Cang Chải · Hà Giang.
             </p>
             <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-forest-200/85">
-              <a href="tel:0357452952" className="tabular-nums inline-flex items-center gap-1 hover:text-white">
+              <a href="tel:0357452952" className="tabular-nums inline-flex min-h-[28px] items-center gap-1 py-0.5 hover:text-white">
                 <Phone className="h-3.5 w-3.5 text-sunrise" aria-hidden="true" />
                 0357 452 952
               </a>
-              <a href="mailto:lienhe@banmaytravel.vn" className="inline-flex items-center gap-1 hover:text-white">
+              <a href="mailto:lienhe@banmaytravel.vn" className="inline-flex min-h-[28px] items-center gap-1 py-0.5 hover:text-white">
                 <Mail className="h-3.5 w-3.5 text-sunrise" aria-hidden="true" />
                 lienhe@banmaytravel.vn
               </a>
@@ -50,30 +50,30 @@ export function Footer({
 
           {/* Compact Nav Column 1 */}
           <div>
-            <h3 className="text-xs font-bold tracking-wider text-white uppercase">Khám phá</h3>
-            <ul className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-forest-200/85">
+            <div className="text-xs font-bold tracking-wider text-white uppercase">Khám phá</div>
+            <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-forest-200/85">
               <li>
-                <button type="button" onClick={() => onNavigate('/xe-cabin')} className="hover:text-white">
+                <button type="button" onClick={() => onNavigate('/xe-cabin')} className="inline-flex min-h-[28px] items-center py-0.5 hover:text-white">
                   Xe cabin đêm
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigate('/homestay')} className="hover:text-white">
+                <button type="button" onClick={() => onNavigate('/homestay')} className="inline-flex min-h-[28px] items-center py-0.5 hover:text-white">
                   Homestay mây
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigate('/thue-xe-may')} className="hover:text-white">
+                <button type="button" onClick={() => onNavigate('/thue-xe-may')} className="inline-flex min-h-[28px] items-center py-0.5 hover:text-white">
                   Thuê xe máy
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigate('/ban-do-may')} className="hover:text-white">
+                <button type="button" onClick={() => onNavigate('/ban-do-may')} className="inline-flex min-h-[28px] items-center py-0.5 hover:text-white">
                   Bản đồ mây
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => onNavigate('/cam-nang')} className="hover:text-white">
+                <button type="button" onClick={() => onNavigate('/cam-nang')} className="inline-flex min-h-[28px] items-center py-0.5 hover:text-white">
                   Cẩm nang
                 </button>
               </li>
@@ -82,20 +82,20 @@ export function Footer({
 
           {/* Compact Nav Column 2 */}
           <div>
-            <h3 className="text-xs font-bold tracking-wider text-white uppercase">Tiện ích</h3>
-            <ul className="mt-2.5 space-y-1.5 text-xs text-forest-200/85">
+            <div className="text-xs font-bold tracking-wider text-white uppercase">Tiện ích</div>
+            <ul className="mt-2 space-y-0.5 text-xs text-forest-200/85">
               <li>
-                <button type="button" onClick={onOpenWeather} className="hover:text-white">
+                <button type="button" onClick={onOpenWeather} className="inline-flex min-h-[28px] items-center py-0.5 hover:text-white">
                   Dự báo biển mây 7 ngày
                 </button>
               </li>
               <li>
-                <button type="button" onClick={onOpenLookup} className="hover:text-white">
+                <button type="button" onClick={onOpenLookup} className="inline-flex min-h-[28px] items-center py-0.5 hover:text-white">
                   Tra cứu đơn đặt (BM-...)
                 </button>
               </li>
               <li>
-                <button type="button" onClick={onOpenGuarantee} className="hover:text-white">
+                <button type="button" onClick={onOpenGuarantee} className="inline-flex min-h-[28px] items-center py-0.5 hover:text-white">
                   Cam kết giá &amp; hoàn hủy
                 </button>
               </li>
@@ -103,7 +103,7 @@ export function Footer({
                 <button
                   type="button"
                   onClick={() => onNavigate('/admin')}
-                  className="font-semibold text-sunrise hover:text-white"
+                  className="inline-flex min-h-[28px] items-center py-0.5 font-semibold text-sunrise hover:text-white"
                 >
                   Quản trị Admin →
                 </button>

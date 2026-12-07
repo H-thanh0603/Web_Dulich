@@ -20,7 +20,7 @@ const REVEAL_SCENES: {
   {
     id: 'taxua',
     label: 'Tà Xùa · Bình minh Đỉnh Gió',
-    image: '/images/hero-taxua.jpg',
+    image: '/images/hero-taxua.webp',
     goldenHour: '05:45 – 07:15',
     altitude: '2.865 m',
     secretNote: 'Khi nắng hắt ngang sườn Háng Đồng, tầng mây trắng chuyển sắc mật ong trong 25 phút đầu.',
@@ -33,7 +33,7 @@ const REVEAL_SCENES: {
   {
     id: 'yty',
     label: 'Y Tý · Bản Trình Tường',
-    image: '/images/hero-yty.jpg',
+    image: '/images/hero-yty.webp',
     goldenHour: '06:00 – 08:00',
     altitude: '2.000 m',
     secretNote: 'Mây cuộn sát hiên nhà trình tường đất nện của người Hà Nhì ngay khi mặt trời vừa ló.',
@@ -46,7 +46,7 @@ const REVEAL_SCENES: {
   {
     id: 'mucangchai',
     label: 'Mù Cang Chải · Thung lũng Lìm Mông',
-    image: '/images/hero-mucangchai.jpg',
+    image: '/images/hero-mucangchai.webp',
     goldenHour: '15:45 – 17:15',
     altitude: '1.400 m',
     secretNote: 'Nắng chiều xiên qua từng nếp ruộng bậc thang tạo độ tương phản vàng rực cực điện ảnh.',
@@ -59,7 +59,7 @@ const REVEAL_SCENES: {
   {
     id: 'hagiang',
     label: 'Hà Giang · Đèo Mã Pí Lèng',
-    image: '/images/hero-hagiang.jpg',
+    image: '/images/hero-hagiang.webp',
     goldenHour: '07:30 – 10:30',
     altitude: '1.500 m',
     secretNote: 'Ánh nắng chiếu thẳng xuống hẻm vực Tu Sản làm dòng Nho Quế hiện sắc xanh ngọc bích rõ nhất.',
@@ -210,7 +210,7 @@ export function FogSpotlightReveal({
 
           {/* Always-Accessible Overlay Controls & Readable Information (never gated on hover) */}
           <div className="absolute inset-x-0 top-0 z-10 flex flex-wrap items-center justify-between gap-2 p-4 sm:p-5">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-forest-night/65 px-3.5 py-1.5 font-mono text-[11px] font-bold text-white backdrop-blur-md">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-forest-night px-3.5 py-1.5 font-mono text-[11px] font-bold text-white shadow-sm">
               <Sparkles className="h-3.5 w-3.5 text-sunrise" aria-hidden="true" />
               <span>{fogCleared ? 'ĐANG HIỆN TRỌN BÌNH MINH' : 'RÊ CHUỘT ĐỂ SOI XUYÊN SƯƠNG MÙ'}</span>
             </span>
@@ -219,7 +219,7 @@ export function FogSpotlightReveal({
               type="button"
               onClick={() => setFogCleared((v) => !v)}
               aria-pressed={fogCleared}
-              className="bm-spring-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/25 bg-white/90 px-4 text-xs font-extrabold text-forest-900 shadow-sm backdrop-blur-md hover:bg-white"
+              className="bm-spring-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-forest-900/15 bg-white px-4 text-xs font-extrabold text-forest-900 shadow-sm hover:bg-forest-50"
             >
               {fogCleared ? (
                 <>
@@ -254,7 +254,7 @@ export function FogSpotlightReveal({
               <button
                 type="button"
                 onClick={onOpenWeather}
-                className="min-h-[40px] rounded-full border border-white/25 bg-white/12 px-4 text-xs font-bold text-white backdrop-blur-sm hover:bg-white/22"
+                className="min-h-[40px] rounded-full border border-white/25 bg-forest-800 px-4 text-xs font-bold text-white hover:bg-forest-700"
               >
                 Mây {dest.cloudIndex}% hôm nay
               </button>

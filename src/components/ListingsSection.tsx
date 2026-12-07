@@ -218,7 +218,7 @@ export function ListingsSection({
               >
                 <article className="group flex h-full flex-col overflow-hidden rounded-[22px] border border-forest-900/8 bg-white shadow-[0_4px_18px_rgba(16,42,30,0.04)] transition-[box-shadow,border-color] duration-200 hover:border-forest-600/25 hover:shadow-[0_18px_40px_rgba(16,42,30,0.13)]">
                 {/* Uniform 4:3 Image Header */}
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-forest-100">
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-forest-900">
                   <img
                     src={item.image}
                     alt={`${item.title} tại ${item.location}`}
@@ -230,7 +230,7 @@ export function ListingsSection({
 
                   {/* Top-left Frosted Category + Sunset Highlight Pills */}
                   <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-full bg-white/92 px-2.5 py-1 text-[11px] font-bold text-ink shadow-xs backdrop-blur-sm">
+                    <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-ink shadow-xs">
                       {item.categoryLabel}
                     </span>
                     {item.badge && (
@@ -260,7 +260,7 @@ export function ListingsSection({
                   </button>
 
                   {/* Bottom-left Availability Pill */}
-                  <span className="tabular-nums absolute bottom-3 left-3 rounded-full bg-forest-night/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                  <span className="tabular-nums absolute bottom-3 left-3 rounded-full border border-white/15 bg-forest-night px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm">
                     Còn {item.roomsLeft} suất trống
                   </span>
                 </div>
@@ -272,7 +272,7 @@ export function ListingsSection({
                       <button
                         type="button"
                         onClick={() => onSelectListing(item)}
-                        className="text-left transition-colors hover:text-forest-700"
+                        className="inline-block min-h-[28px] py-0.5 text-left transition-colors hover:text-forest-700"
                       >
                         {item.title}
                       </button>

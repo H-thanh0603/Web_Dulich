@@ -31,7 +31,7 @@ export function JournalSection({
         <button
           type="button"
           onClick={() => onReadArticle(articles[0])}
-          className="inline-flex items-center gap-1 self-start text-sm font-bold text-forest-700 hover:text-forest-900 sm:self-auto"
+          className="inline-flex min-h-[36px] items-center gap-1 self-start py-1.5 text-sm font-bold text-forest-700 hover:text-forest-900 sm:self-auto"
         >
           <span>Đọc cẩm nang nổi bật</span>
           <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -46,7 +46,7 @@ export function JournalSection({
             <button
               type="button"
               onClick={() => onReadArticle(art)}
-              className="aspect-[16/10] w-full overflow-hidden rounded-[22px] bg-forest-100 text-left"
+              className="aspect-[16/10] w-full overflow-hidden rounded-[22px] bg-forest-900 text-left"
             >
               <img
                 src={art.image}
@@ -71,7 +71,7 @@ export function JournalSection({
               <button
                 type="button"
                 onClick={() => onReadArticle(art)}
-                className="text-left transition-colors hover:text-forest-700"
+                className="inline-block min-h-[28px] py-0.5 text-left transition-colors hover:text-forest-700"
               >
                 {art.title}
               </button>

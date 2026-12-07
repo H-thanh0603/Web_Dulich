@@ -116,7 +116,7 @@ export function Navbar({
           </span>
           <span className="text-[15px] font-extrabold tracking-tight sm:text-[17px]">
             <span>BảnMây</span>{' '}
-            <span className="text-sunset-500">Travel</span>
+            <span className={useSolidSurface ? 'text-sunset-500' : 'text-sunrise'}>Travel</span>
           </span>
         </a>
 

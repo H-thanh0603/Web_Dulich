@@ -353,7 +353,7 @@ export function ExploreToolsSection({
               <button
                 type="button"
                 onClick={() => onChangeTool('planner')}
-                className="font-bold text-sunrise underline-offset-4 hover:underline"
+                className="inline-flex min-h-[36px] items-center rounded-lg px-2 font-bold text-sunrise underline-offset-4 hover:underline"
               >
                 Mở lịch trình của bạn →
               </button>
@@ -363,7 +363,7 @@ export function ExploreToolsSection({
           {/* Right: 3D Tilt Selected Spot Inspector Card */}
           <Tilt3D maxTilt={4.5} className="flex flex-col rounded-[26px]">
             <div className="flex h-full flex-col overflow-hidden rounded-[26px] border border-forest-900/10 bg-white shadow-[0_12px_34px_rgba(16,42,30,0.08)]">
-            <div className="relative aspect-[16/10] w-full overflow-hidden bg-forest-100">
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-forest-900">
               <img
                 src={selectedSpot.image}
                 alt={selectedSpot.name}
@@ -373,7 +373,7 @@ export function ExploreToolsSection({
                 className="h-full w-full object-cover"
               />
               <div className="absolute top-3 left-3 flex items-center gap-2">
-                <span className="tabular-nums rounded-full bg-forest-night/80 px-3 py-1 font-mono text-xs font-bold text-white backdrop-blur-sm">
+                <span className="tabular-nums rounded-full border border-white/15 bg-forest-night px-3 py-1 font-mono text-xs font-bold text-white shadow-sm">
                   {selectedSpot.altitude}
                 </span>
                 <span className="rounded-full bg-sunset-500 px-3 py-1 text-xs font-bold text-white">
