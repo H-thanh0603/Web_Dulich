@@ -28,10 +28,10 @@ const REGION_BEARINGS: {
   bestMonth: string
   image: string
 }[] = [
-  { id: 'taxua', label: 'Tà Xùa', bearing: 295, dirLabel: '295° Tây Bắc', distanceKm: '205 km từ Hà Nội', bestMonth: 'Tháng 10 – Tháng 4', image: '/images/exp-cafe-clouds.jpg' },
-  { id: 'yty', label: 'Y Tý', bearing: 318, dirLabel: '318° Tây Bắc', distanceKm: '355 km từ Hà Nội', bestMonth: 'Tháng 9 – Tháng 3', image: '/images/hero-yty.jpg' },
-  { id: 'mucangchai', label: 'Mù Cang Chải', bearing: 302, dirLabel: '302° Tây Bắc', distanceKm: '290 km từ Hà Nội', bestMonth: 'Tháng 9 – Tháng 12', image: '/images/exp-tea-hill.jpg' },
-  { id: 'hagiang', label: 'Hà Giang', bearing: 355, dirLabel: '355° Chính Bắc', distanceKm: '300 km từ Hà Nội', bestMonth: 'Quanh năm (đẹp nhất T10–T3)', image: '/images/hero-hagiang.jpg' },
+  { id: 'taxua', label: 'Tà Xùa', bearing: 295, dirLabel: '295° Tây Bắc', distanceKm: '205 km từ Hà Nội', bestMonth: 'Tháng 10 – Tháng 4', image: '/images/exp-cafe-clouds.webp' },
+  { id: 'yty', label: 'Y Tý', bearing: 318, dirLabel: '318° Tây Bắc', distanceKm: '355 km từ Hà Nội', bestMonth: 'Tháng 9 – Tháng 3', image: '/images/hero-yty.webp' },
+  { id: 'mucangchai', label: 'Mù Cang Chải', bearing: 302, dirLabel: '302° Tây Bắc', distanceKm: '290 km từ Hà Nội', bestMonth: 'Tháng 9 – Tháng 12', image: '/images/exp-tea-hill.webp' },
+  { id: 'hagiang', label: 'Hà Giang', bearing: 355, dirLabel: '355° Chính Bắc', distanceKm: '300 km từ Hà Nội', bestMonth: 'Quanh năm (đẹp nhất T10–T3)', image: '/images/hero-hagiang.webp' },
 ]
 
 const PACKING_ITEMS = [

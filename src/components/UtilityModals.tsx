@@ -281,7 +281,7 @@ export function SubmitReviewModal({
       ratingLabel: rating === 5 ? 'Tuyệt vời' : rating === 4 ? 'Rất tốt' : 'Hài lòng',
       destination,
       content: content.trim(),
-      photos: ['/images/hero-taxua.jpg', '/images/exp-cafe-clouds.jpg'],
+      photos: ['/images/hero-taxua.webp', '/images/exp-cafe-clouds.webp'],
       hostReply:
         'Cảm ơn bạn đã dành thời gian chia sẻ cảm nhận thực tế cùng cộng đồng BảnMây Travel!',
     })

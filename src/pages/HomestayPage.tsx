@@ -60,10 +60,10 @@ const TIME_MOODS: {
 ]
 
 const SHOWCASE_FRAMES = [
-  { image: '/images/stay-cloud-villa.jpg', caption: 'Bungalow kính 180° · Đỉnh Gió' },
-  { image: '/images/stay-panorama-deck.jpg', caption: 'Hiên gỗ & Bồn tắm lộ thiên' },
-  { image: '/images/stay-retreat-garden.jpg', caption: 'Đá Sương Retreat · Y Tý' },
-  { image: '/images/stay-cloud-camp.jpg', caption: 'Glamping Dome săn sao · Khau Phạ' },
+  { image: '/images/stay-cloud-villa.webp', caption: 'Bungalow kính 180° · Đỉnh Gió' },
+  { image: '/images/stay-panorama-deck.webp', caption: 'Hiên gỗ & Bồn tắm lộ thiên' },
+  { image: '/images/stay-retreat-garden.webp', caption: 'Đá Sương Retreat · Y Tý' },
+  { image: '/images/stay-cloud-camp.webp', caption: 'Glamping Dome săn sao · Khau Phạ' },
 ]
 
 const AMENITY_FILTERS = ['Tất cả', 'View biển mây', 'Đệm sưởi', 'Bồn tắm / Lò sưởi', 'Glamping']

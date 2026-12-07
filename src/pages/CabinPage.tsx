@@ -134,7 +134,7 @@ export function CabinPage({
             <div className="flex flex-col overflow-hidden rounded-[28px] border border-white/15 bg-[#081a13] shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
               <div className="relative aspect-[16/11] w-full flex-1 overflow-hidden">
                 <img
-                  src="/images/exp-night-cabin.jpg"
+                  src="/images/exp-night-cabin.webp"
                   alt="Nội thất khoang xe cabin giường nằm VIP đi vùng cao"
                   width={960}
                   height={716}

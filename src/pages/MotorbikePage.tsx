@@ -32,7 +32,7 @@ const BIKE_SPECS: {
     bestFor: 'Cung đường bê tông Tà Xùa, Mù Cang Chải, nhẹ và dễ kiểm soát cho người mới.',
     clearance: '135 mm',
     engine: '110cc · 4 số',
-    image: '/images/exp-motorbike.jpg',
+    image: '/images/exp-motorbike.webp',
     included: ['2 mũ 3/4 kính chắn sương', 'Áo mưa bộ + dây chằng', 'Giao tận cửa homestay'],
   },
   {
@@ -46,7 +46,7 @@ const BIKE_SPECS: {
     bestFor: 'Đèo dốc Háng Đồng, Thảo Nguyên, Đồng Văn — cực bám đường sương ẩm và lên hình chất.',
     clearance: '190 mm',
     engine: '114cc · Scrambler',
-    image: '/images/exp-motorbike.jpg',
+    image: '/images/exp-motorbike.webp',
     included: ['Lốp gai bản địa mới thay', 'Giá đỡ điện thoại + USB', 'Cứu hộ đèo 24/7'],
   },
   {
@@ -60,7 +60,7 @@ const BIKE_SPECS: {
     bestFor: 'Hà Giang Loop 3–4 ngày, xuyên rừng Y Tý – Ngải Thầu đường đá sỏi dốc gắt.',
     clearance: '245 mm',
     engine: '149cc · Côn tay 5 số',
-    image: '/images/hero-hagiang.jpg',
+    image: '/images/hero-hagiang.webp',
     included: ['Baga chở balo lớn', 'Đèn trợ sáng phá sương', 'Bảo dưỡng phanh trước chuyến'],
   },
 ]
