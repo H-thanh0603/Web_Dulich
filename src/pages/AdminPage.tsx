@@ -61,13 +61,13 @@ const BOOKING_STATUSES: BookingRecord['status'][] = [
 ]
 
 const LOCAL_GALLERY_CHOICES = [
-  { label: 'Bungalow Biển Mây', url: '/images/stay-cloud-villa.jpg' },
-  { label: 'Làng Thông Rừng', url: '/images/stay-pine-village.jpg' },
-  { label: 'Bồn Tắm Gỗ Sunset', url: '/images/stay-retreat-garden.jpg' },
-  { label: 'Sân Kính Panorama', url: '/images/stay-panorama-deck.jpg' },
-  { label: 'Lều Dome Săn Mây', url: '/images/stay-cloud-camp.jpg' },
-  { label: 'Xe Cabin Đêm', url: '/images/exp-night-cabin.jpg' },
-  { label: 'Xe Máy Đèo Mây', url: '/images/exp-motorbike.jpg' },
+  { label: 'Bungalow Biển Mây', url: '/images/stay-cloud-villa.webp' },
+  { label: 'Làng Thông Rừng', url: '/images/stay-pine-village.webp' },
+  { label: 'Bồn Tắm Gỗ Sunset', url: '/images/stay-retreat-garden.webp' },
+  { label: 'Sân Kính Panorama', url: '/images/stay-panorama-deck.webp' },
+  { label: 'Lều Dome Săn Mây', url: '/images/stay-cloud-camp.webp' },
+  { label: 'Xe Cabin Đêm', url: '/images/exp-night-cabin.webp' },
+  { label: 'Xe Máy Đèo Mây', url: '/images/exp-motorbike.webp' },
 ]
 
 const STATUS_BADGE_MAP: Record<BookingRecord['status'], string> = {
@@ -101,8 +101,10 @@ export function AdminPage({
   // Bookings filter + sortable-table state
   const [bookingSearch, setBookingSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<'all' | BookingRecord['status']>('all')
-  const [sortCol, setSortCol] = useState<SortColumn>('checkIn')
-  const [sortDir, setSortDir] = useState<'ascending' | 'descending'>('descending')
+  const [sortState, setSortState] = useState<{
+    col: SortColumn
+    dir: 'ascending' | 'descending'
+  }>({ col: 'checkIn', dir: 'descending' })
   const [sortAnnouncement, setSortAnnouncement] = useState('')
   const [confirmDeleteCode, setConfirmDeleteCode] = useState<string | null>(null)
   const [showNewBooking, setShowNewBooking] = useState(false)
@@ -165,14 +167,15 @@ export function AdminPage({
       )
     })
 
-    const factor = sortDir === 'ascending' ? 1 : -1
+    const factor = sortState.dir === 'ascending' ? 1 : -1
     return [...list].sort((a, b) => {
-      if (sortCol === 'totalPrice') return factor * (a.totalPrice - b.totalPrice)
-      if (sortCol === 'checkIn') return factor * COLLATOR.compare(a.checkIn, b.checkIn)
-      if (sortCol === 'customerName') return factor * COLLATOR.compare(a.customerName, b.customerName)
+      if (sortState.col === 'totalPrice') return factor * (a.totalPrice - b.totalPrice)
+      if (sortState.col === 'checkIn') return factor * COLLATOR.compare(a.checkIn, b.checkIn)
+      if (sortState.col === 'customerName')
+        return factor * COLLATOR.compare(a.customerName, b.customerName)
       return factor * COLLATOR.compare(a.code, b.code)
     })
-  }, [bookings, bookingSearch, statusFilter, sortCol, sortDir])
+  }, [bookings, bookingSearch, statusFilter, sortState])
 
   const filteredListings = useMemo(() => {
     const q = listingSearch.trim().toLowerCase()
@@ -185,18 +188,6 @@ export function AdminPage({
     )
   }, [listings, listingSearch])
 
-  const triggerSort = (col: SortColumn, label: string) => {
-    setSortCol((prevCol) => {
-      const nextDir =
-        prevCol === col && sortDir === 'ascending' ? 'descending' : 'ascending'
-      setSortDir(nextDir)
-      setSortAnnouncement(
-        `Đã sắp xếp theo ${label}, ${nextDir === 'ascending' ? 'tăng dần' : 'giảm dần'}, ${filteredBookings.length} dòng`,
-      )
-      return col
-    })
-  }
-
   // Wire Invoker Command `--sort` on table + feature-detected click fallback (modern-web-guidance: sortable-table)
   useEffect(() => {
     const table = tableRef.current
@@ -205,7 +196,12 @@ export function AdminPage({
     const handleButton = (btn: HTMLElement | null) => {
       const col = btn?.dataset.sortCol as SortColumn | undefined
       const label = btn?.textContent?.trim() ?? ''
-      if (col) triggerSort(col, label)
+      if (!col) return
+      setSortState((prev) => {
+        const nextDir = prev.col === col && prev.dir === 'ascending' ? 'descending' : 'ascending'
+        return { col, dir: nextDir }
+      })
+      setSortAnnouncement(`Đã sắp xếp theo ${label}`)
     }
 
     const onCommand = (ev: Event) => {
@@ -231,8 +227,7 @@ export function AdminPage({
       table.removeEventListener('command', onCommand)
       cleanups.forEach((fn) => fn())
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, sortDir, filteredBookings.length])
+  }, [activeTab])
 
   const handleExportJson = () => {
     const payload = {
@@ -586,7 +581,7 @@ export function AdminPage({
                   Tổng tiền (VNĐ)
                   <input
                     type="number"
-                    step={50000}
+                    step={1000}
                     min={100000}
                     value={newBookingForm.totalPrice}
                     onChange={(e) =>
@@ -595,10 +590,16 @@ export function AdminPage({
                     className="mt-1 h-10 w-full rounded-xl border border-forest-900/15 bg-white px-3 text-xs font-bold text-ink"
                   />
                 </label>
-                <label className="text-xs font-semibold text-ink-muted sm:col-span-2">
-                  Ghi chú điều phối
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="admin-new-booking-note"
+                    className="block text-xs font-semibold text-ink-muted"
+                  >
+                    Ghi chú điều phối
+                  </label>
                   <div className="mt-1 flex gap-2">
                     <input
+                      id="admin-new-booking-note"
                       type="text"
                       value={newBookingForm.note}
                       onChange={(e) => setNewBookingForm((p) => ({ ...p, note: e.target.value }))}
@@ -612,7 +613,7 @@ export function AdminPage({
                       Lưu đơn
                     </button>
                   </div>
-                </label>
+                </div>
               </form>
             )}
 
@@ -636,7 +637,7 @@ export function AdminPage({
                   <tr>
                     <th
                       scope="col"
-                      aria-sort={sortCol === 'code' ? sortDir : undefined}
+                      aria-sort={sortState.col === 'code' ? sortState.dir : undefined}
                       className="border-b border-forest-900/10"
                     >
                       <button
@@ -658,7 +659,7 @@ export function AdminPage({
                     </th>
                     <th
                       scope="col"
-                      aria-sort={sortCol === 'customerName' ? sortDir : undefined}
+                      aria-sort={sortState.col === 'customerName' ? sortState.dir : undefined}
                       className="border-b border-forest-900/10"
                     >
                       <button
@@ -683,7 +684,7 @@ export function AdminPage({
                     </th>
                     <th
                       scope="col"
-                      aria-sort={sortCol === 'checkIn' ? sortDir : undefined}
+                      aria-sort={sortState.col === 'checkIn' ? sortState.dir : undefined}
                       className="border-b border-forest-900/10"
                     >
                       <button
@@ -705,7 +706,7 @@ export function AdminPage({
                     </th>
                     <th
                       scope="col"
-                      aria-sort={sortCol === 'totalPrice' ? sortDir : undefined}
+                      aria-sort={sortState.col === 'totalPrice' ? sortState.dir : undefined}
                       className="border-b border-forest-900/10"
                     >
                       <button
@@ -926,7 +927,7 @@ export function AdminPage({
                   Giá niêm yết (VNĐ)
                   <input
                     type="number"
-                    step={50000}
+                    step={1000}
                     min={100000}
                     value={newListing.price}
                     onChange={(e) =>
@@ -962,10 +963,16 @@ export function AdminPage({
                     ))}
                   </select>
                 </label>
-                <label className="text-xs font-semibold text-ink-muted sm:col-span-2 lg:col-span-3">
-                  Mô tả ngắn
+                <div className="sm:col-span-2 lg:col-span-3">
+                  <label
+                    htmlFor="admin-new-listing-desc"
+                    className="block text-xs font-semibold text-ink-muted"
+                  >
+                    Mô tả ngắn
+                  </label>
                   <div className="mt-1 flex flex-col gap-2 sm:flex-row">
                     <input
+                      id="admin-new-listing-desc"
                       type="text"
                       value={newListing.description}
                       onChange={(e) =>
@@ -980,7 +987,7 @@ export function AdminPage({
                       Đăng lên trang khách
                     </button>
                   </div>
-                </label>
+                </div>
               </form>
             )}
 
@@ -1021,7 +1028,7 @@ export function AdminPage({
                         <span>Giá:</span>
                         <input
                           type="number"
-                          step={50000}
+                          step={1000}
                           min={50000}
                           value={item.price}
                           onChange={(e) =>
