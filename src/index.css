@@ -1,0 +1,1241 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-forest-50: #f0f9f3;
+  --color-forest-100: #dcf0e2;
+  --color-forest-200: #bbe1c9;
+  --color-forest-300: #8cc9a6;
+  --color-forest-400: #56a97d;
+  --color-forest-500: #328a5f;
+  --color-forest-600: #226e4b;
+  --color-forest-700: #1b583d;
+  --color-forest-800: #164632;
+  --color-forest-900: #123a2a;
+  --color-forest-night: #0a2017;
+
+  --color-sunset-50: #fff7ed;
+  --color-sunset-100: #ffedd5;
+  --color-sunset-200: #fed7aa;
+  --color-sunset-300: #fdba74;
+  --color-sunset-400: #fb923c;
+  --color-sunset-500: #f97316;
+  --color-sunset-600: #ea580c;
+  --color-sunset-700: #c2410c;
+  --color-sunrise: #f8c663;
+
+  --color-cloud: #f6f8f7;
+  --color-parchment: #faf6ef;
+  --color-ink: #16241d;
+  --color-ink-muted: #4a5d53;
+}
+
+:root {
+  color-scheme: light;
+  --surface-cloud: var(--color-cloud);
+  --surface-paper: #ffffff;
+  --surface-parchment: var(--color-parchment);
+  --text-ink: var(--color-ink);
+  --text-muted: var(--color-ink-muted);
+  --focus-ring: var(--color-forest-600);
+  --in-oklab: ;
+  --in-oklch: ;
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+    --in-oklch: in oklch;
+  }
+}
+
+/* Root overflow protection without breaking position: sticky */
+html,
+body {
+  overflow-x: clip;
+  background-color: var(--surface-cloud);
+  color: var(--text-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+  scroll-padding-top: 84px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Browser surfaces themed to the Forest & Sunset palette */
+::selection {
+  background-color: var(--color-forest-100);
+  color: var(--color-forest-900);
+}
+
+input,
+textarea,
+select {
+  caret-color: var(--color-forest-600);
+  accent-color: var(--color-forest-600);
+  font: inherit;
+  font-size: max(1rem, 1em);
+}
+
+a {
+  text-underline-offset: 0.22em;
+}
+
+/* Crisp custom scrollbars */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-cloud);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-forest-200);
+  border-radius: 9999px;
+  border: 2px solid var(--color-cloud);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-forest-400);
+}
+
+/* Headings: always upright roman, balanced, crisp */
+h1,
+h2,
+h3,
+h4 {
+  font-style: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accessible focus outlines across all interactive controls */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Form validation only after interaction (:user-invalid) */
+:where(input, select, textarea):user-invalid {
+  border-color: #c2410c;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14);
+}
+
+/* Subtle misty alpine background wash behind content sections */
+.alpine-canvas {
+  background-color: var(--color-cloud);
+  background-image:
+    radial-gradient(ellipse 75% 45% at 12% 28%, rgba(220, 240, 226, 0.55), transparent 62%),
+    radial-gradient(ellipse 65% 45% at 88% 58%, rgba(214, 238, 245, 0.45), transparent 60%);
+}
+
+/* Scroll-driven reading progress bar under fixed navbar */
+.scroll-progress-bar {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: 0;
+  block-size: 2.5px;
+  inline-size: 100%;
+  background: linear-gradient(90deg, var(--color-sunset-500), var(--color-sunset-600));
+  transform-origin: 0 50%;
+  transform: scaleX(var(--scroll-progress, 0));
+  pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-progress-bar {
+      transform: scaleX(0);
+      animation: bm-scroll-progress linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+
+@keyframes bm-scroll-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ============================================================================
+   1. AUTOMATIC 3-PHASE OPENING CLOUD CURTAIN (blanket -> parting -> done)
+   ============================================================================ */
+.bm-curtain-root {
+  pointer-events: auto;
+}
+
+.bm-curtain-root[data-phase="parting"] {
+  pointer-events: none;
+}
+
+.bm-curtain-mist {
+  background: radial-gradient(
+    ellipse 85% 75% at 50% 50%,
+    rgba(252, 254, 253, 0.98) 0%,
+    rgba(242, 248, 245, 0.96) 55%,
+    rgba(235, 244, 240, 0.92) 100%
+  );
+  opacity: 1;
+  transition: opacity 1.45s cubic-bezier(0.45, 0, 0.2, 1);
+}
+
+.bm-curtain-root[data-phase="parting"] .bm-curtain-mist {
+  opacity: 0;
+}
+
+.bm-curtain-sunray {
+  background: radial-gradient(
+    ellipse 48% 58% at 50% 48%,
+    rgba(248, 198, 99, 0.52) 0%,
+    rgba(249, 115, 22, 0.16) 38%,
+    rgba(248, 198, 99, 0) 70%
+  );
+  opacity: 0;
+  transform: scale(0.75);
+  transition:
+    opacity 1.5s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 2.1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bm-curtain-root[data-phase="parting"] .bm-curtain-sunray {
+  opacity: 0;
+  transform: scale(1.65);
+  animation: bm-sunray-flash 1.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes bm-sunray-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  32% {
+    opacity: 0.92;
+    transform: scale(1.18);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+.bm-curtain-stamp-wrap {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bm-curtain-root[data-phase="parting"] .bm-curtain-stamp-wrap {
+  opacity: 0;
+  transform: translate3d(0, -24px, 0) scale(1.06);
+}
+
+.bm-curtain-bank {
+  opacity: 1;
+  transform: perspective(1200px) translate3d(0%, 0, 0) scale(1.08) rotateY(0deg);
+}
+
+.bm-bank-l-far,
+.bm-bank-r-far {
+  transition:
+    transform 2.65s cubic-bezier(0.45, 0, 0.18, 1),
+    opacity 2.45s cubic-bezier(0.55, 0, 0.25, 1);
+}
+
+.bm-bank-l-near,
+.bm-bank-r-near {
+  transition:
+    transform 2.25s cubic-bezier(0.4, 0, 0.14, 1),
+    opacity 2.1s cubic-bezier(0.5, 0, 0.22, 1);
+}
+
+.bm-curtain-root[data-phase="parting"] .bm-bank-l-far {
+  opacity: 0;
+  transform: perspective(1200px) translate3d(-94%, -2%, 80px) scale(1.18) rotateY(9deg);
+}
+
+.bm-curtain-root[data-phase="parting"] .bm-bank-r-far {
+  opacity: 0;
+  transform: perspective(1200px) translate3d(94%, -2%, 80px) scale(1.18) rotateY(-9deg);
+}
+
+.bm-curtain-root[data-phase="parting"] .bm-bank-l-near {
+  opacity: 0;
+  transform: perspective(1200px) translate3d(-112%, -4%, 190px) scale(1.28) rotateY(15deg);
+}
+
+.bm-curtain-root[data-phase="parting"] .bm-bank-r-near {
+  opacity: 0;
+  transform: perspective(1200px) translate3d(112%, -4%, 190px) scale(1.28) rotateY(-15deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bm-curtain-bank,
+  .bm-curtain-stamp-wrap,
+  .bm-curtain-mist {
+    transition: opacity 0.85s ease-out !important;
+    transform: none !important;
+  }
+
+  .bm-curtain-root[data-phase="parting"] .bm-curtain-bank,
+  .bm-curtain-root[data-phase="parting"] .bm-curtain-stamp-wrap,
+  .bm-curtain-root[data-phase="parting"] .bm-curtain-mist {
+    opacity: 0;
+    transform: none !important;
+  }
+
+  .bm-curtain-sunray {
+    display: none;
+  }
+}
+
+/* ============================================================================
+   LIQUID GLASS OPTICAL SURFACES (modern-web-guidance: visual-effects)
+   Multi-layered specular rims, oklab gradient interpolation & scoped sheen
+   Layered in @layer components so Tailwind utilities (absolute/fixed/etc.) win.
+   ============================================================================ */
+@layer components {
+  .bm-glass-light {
+    isolation: isolate;
+    background: linear-gradient(
+      152deg var(--in-oklab),
+      rgba(255, 255, 255, 0.82) 0%,
+      rgba(246, 251, 248, 0.62) 55%,
+      rgba(237, 246, 241, 0.72) 100%
+    );
+    -webkit-backdrop-filter: blur(24px) saturate(185%);
+    backdrop-filter: blur(24px) saturate(185%);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+      inset 0 -1px 0 rgba(22, 70, 50, 0.08),
+      0 12px 32px rgba(16, 42, 30, 0.09),
+      0 28px 64px rgba(16, 42, 30, 0.08);
+  }
+
+  .bm-glass-dark {
+    isolation: isolate;
+    background: linear-gradient(
+      152deg var(--in-oklab),
+      rgba(14, 42, 31, 0.68) 0%,
+      rgba(8, 26, 19, 0.54) 58%,
+      rgba(12, 36, 26, 0.62) 100%
+    );
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.38),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+      0 12px 32px rgba(5, 18, 13, 0.32),
+      0 24px 52px rgba(5, 18, 13, 0.20);
+  }
+
+  .bm-glass-warm {
+    isolation: isolate;
+    background: linear-gradient(
+      152deg var(--in-oklab),
+      rgba(255, 251, 245, 0.80) 0%,
+      rgba(247, 238, 224, 0.58) 60%,
+      rgba(255, 247, 236, 0.72) 100%
+    );
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.76);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.9),
+      inset 0 -1px 0 rgba(140, 90, 60, 0.12),
+      0 14px 36px rgba(56, 38, 22, 0.10);
+  }
+
+  .bm-glass-pill {
+    isolation: isolate;
+    background: linear-gradient(
+      160deg var(--in-oklab),
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.08) 55%,
+      rgba(255, 255, 255, 0.16) 100%
+    );
+    -webkit-backdrop-filter: blur(18px) saturate(175%);
+    backdrop-filter: blur(18px) saturate(175%);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.48),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+      0 8px 24px rgba(8, 24, 18, 0.22);
+  }
+
+  .bm-glass-nav-float {
+    isolation: isolate;
+    background: linear-gradient(
+      180deg var(--in-oklab),
+      rgba(255, 255, 255, 0.82) 0%,
+      rgba(247, 251, 249, 0.72) 100%
+    );
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    backdrop-filter: blur(24px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.82);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      0 8px 26px rgba(16, 42, 30, 0.09),
+      0 2px 6px rgba(16, 42, 30, 0.05);
+  }
+
+  /* Luminous liquid-glass sheen overlay for featured cards */
+  .bm-liquid-sheen {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bm-liquid-sheen::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      125deg var(--in-oklab),
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.04) 36%,
+      rgba(255, 255, 255, 0) 58%
+    );
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+}
+
+@keyframes bm-hero-line-unmask {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 112%, 0) rotate(2.6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes bm-hero-fade-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, var(--dy, 18px), 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes bm-hero-zoom-settle {
+  0% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bm-hero-line {
+    animation: bm-hero-line-unmask 1.05s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0.95s) both;
+  }
+
+  .bm-hero-in {
+    animation: bm-hero-fade-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0.82s) both;
+  }
+
+  .bm-hero-bg-settle {
+    animation: bm-hero-zoom-settle 2.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+/* ============================================================================
+   2. MULTI-LAYER DRIFTING VOLUMETRIC CLOUDS + 3D HERO PARALLAX STAGE
+   ============================================================================ */
+@keyframes bm-cloud-drift {
+  0% {
+    transform: translate3d(-42vw, 0, 0);
+  }
+  100% {
+    transform: translate3d(118vw, 0, 0);
+  }
+}
+
+@keyframes bm-cloud-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -11px, 0) scale(1.045);
+  }
+}
+
+@keyframes bm-float-gentle {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes bm-star-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes bm-route-dash {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+.bm-hero-3d-stage {
+  perspective: 1200px;
+  --px: 0;
+  --py: 0;
+}
+
+.bm-hero-layer {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bm-hero-layer-bg {
+    transform: scale(1.05) translate3d(calc(var(--px) * -14px), calc(var(--py) * -10px), 0);
+  }
+  .bm-hero-layer-far {
+    transform: translate3d(calc(var(--px) * -22px), calc(var(--py) * -14px), 0);
+  }
+  .bm-hero-layer-mid {
+    transform: translate3d(calc(var(--px) * 18px), calc(var(--py) * 10px), 0);
+  }
+  .bm-hero-layer-near {
+    transform: translate3d(calc(var(--px) * 34px), calc(var(--py) * 18px), 0);
+  }
+  .bm-hero-layer-copy {
+    transform: rotateX(calc(var(--py) * -1.4deg)) rotateY(calc(var(--px) * 1.8deg)) translate3d(calc(var(--px) * 8px), calc(var(--py) * 6px), 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bm-cloud-drift[data-playing="true"] {
+    animation: bm-cloud-drift var(--dur, 72s) linear infinite;
+  }
+
+  .bm-cloud-bob[data-playing="true"] {
+    animation: bm-cloud-bob var(--bob, 7s) ease-in-out infinite;
+  }
+
+  .bm-float-pill[data-playing="true"] {
+    animation: bm-float-gentle 3.8s ease-in-out infinite;
+  }
+
+  .bm-moon-float {
+    animation: bm-float-gentle 6.5s ease-in-out infinite;
+  }
+
+  .bm-star-twinkle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: bm-star-twinkle var(--tw, 3.6s) ease-in-out var(--td, 0s) infinite;
+  }
+
+  .bm-route-flow {
+    animation: bm-route-dash 4.5s linear infinite;
+  }
+}
+
+/* ============================================================================
+   3. SCROLL-DRIVEN PARALLAX & ENTRY REVEALS (modern-web-guidance compliant)
+   ============================================================================ */
+@keyframes bm-hero-scroll-depth {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, var(--parallax-y, 96px), 0);
+  }
+}
+
+@keyframes bm-scroll-reveal-in {
+  from {
+    opacity: 0.15;
+    transform: translate3d(0, 28px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .bm-parallax-wrapper {
+      view-timeline: --bm-hero-tl block;
+    }
+
+    .bm-parallax-scroll {
+      animation: bm-hero-scroll-depth linear both;
+      animation-timeline: --bm-hero-tl;
+      animation-range: exit-crossing 0% exit 100%;
+    }
+
+    .bm-scroll-reveal {
+      animation: bm-scroll-reveal-in linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 26%;
+    }
+  }
+}
+
+/* Fallback class toggled by IntersectionObserver when view() is unsupported */
+.bm-io-ready .bm-scroll-reveal {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0) scale(0.985);
+  transition:
+    opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bm-io-ready .bm-scroll-reveal[data-inview="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* ============================================================================
+   4. INTERACTIVE 3D TILT CARDS + WARM SUNRISE SPECULAR GLARE + CTA SHEEN
+   ============================================================================ */
+.bm-tilt-card {
+  --rx: 0deg;
+  --ry: 0deg;
+  --gx: 50%;
+  --gy: 50%;
+  --glare-o: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bm-tilt-card:hover {
+    transform: perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-4px);
+  }
+}
+
+.bm-tilt-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: var(--glare-o);
+  transition: opacity 0.25s ease-out;
+  background: radial-gradient(
+    circle 240px at var(--gx) var(--gy),
+    rgba(255, 246, 224, 0.24),
+    rgba(255, 255, 255, 0) 70%
+  );
+  z-index: 15;
+}
+
+/* Subtle metallic sunrise sheen sweep on primary orange buttons */
+.bm-cta-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.bm-cta-sheen::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -70%;
+  inline-size: 55%;
+  background: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: skewX(-18deg);
+  transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bm-cta-sheen:hover::after {
+    transform: translateX(360%) skewX(-18deg);
+  }
+}
+
+/* ============================================================================
+   5. NATIVE <dialog> & POPOVER + NIGHT BUS TRACK
+   ============================================================================ */
+dialog.bm-dialog {
+  margin: auto;
+  padding: 0;
+  border: 1px solid rgba(22, 70, 50, 0.12);
+  border-radius: 1.5rem;
+  background: var(--surface-paper);
+  color: var(--text-ink);
+  box-shadow: 0 28px 70px rgba(10, 32, 23, 0.28);
+  max-inline-size: min(94dvw, 52rem);
+  max-block-size: 90dvh;
+  inline-size: 100%;
+  overflow: hidden;
+}
+
+dialog.bm-dialog.bm-dialog-sm {
+  max-inline-size: min(94dvw, 34rem);
+}
+
+dialog.bm-dialog.bm-dialog-lg {
+  max-inline-size: min(95dvw, 62rem);
+}
+
+dialog.bm-dialog.bm-dialog-glass {
+  isolation: isolate;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: linear-gradient(
+    155deg var(--in-oklab),
+    rgba(13, 39, 29, 0.78) 0%,
+    rgba(7, 24, 18, 0.72) 56%,
+    rgba(11, 34, 25, 0.78) 100%
+  );
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  backdrop-filter: blur(28px) saturate(190%);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.09),
+    0 24px 68px rgba(4, 16, 11, 0.56),
+    0 4px 16px rgba(4, 16, 11, 0.32);
+}
+
+dialog.bm-dialog.bm-dialog-glass::backdrop {
+  background-color: rgba(6, 20, 14, 0.58);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+}
+
+/* ============================================================================
+   RESPONSIVE & SORTABLE ADMIN DATA TABLE (modern-web-guidance)
+   ============================================================================ */
+.bm-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(560px, 72vh);
+  container-type: inline-size;
+}
+
+.bm-admin-table {
+  width: 100%;
+  min-inline-size: 760px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.bm-admin-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+.bm-admin-table thead th:has(> button) {
+  padding: 0;
+}
+
+.bm-admin-table th[aria-sort] .bm-sort-icon {
+  opacity: 1;
+  color: var(--color-sunset-600);
+}
+
+.bm-admin-table th[aria-sort="descending"] .bm-sort-icon {
+  transform: rotate(180deg);
+}
+
+.bm-admin-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+}
+
+@container (width < 640px) {
+  .bm-admin-table {
+    min-inline-size: 0;
+  }
+
+  .bm-admin-table,
+  .bm-admin-table thead,
+  .bm-admin-table tbody,
+  .bm-admin-table tr,
+  .bm-admin-table th,
+  .bm-admin-table td {
+    display: block;
+  }
+
+  .bm-admin-table thead {
+    display: none;
+  }
+
+  .bm-admin-table tbody tr {
+    margin-block-end: 0.85rem;
+    border-radius: 1rem;
+    border: 1px solid rgba(22, 70, 50, 0.12);
+    background: rgba(255, 255, 255, 0.88);
+    overflow: hidden;
+  }
+
+  .bm-admin-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: rgba(238, 245, 241, 0.96);
+    border-bottom: 1px solid rgba(22, 70, 50, 0.08);
+  }
+
+  .bm-admin-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-block: 0.55rem;
+    border-bottom: 1px solid rgba(22, 70, 50, 0.06);
+  }
+
+  .bm-admin-table tbody td:last-child {
+    border-bottom: 0;
+  }
+
+  .bm-admin-table tbody td::before {
+    content: attr(data-label);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+}
+
+dialog.bm-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.bm-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.bm-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(10, 32, 23, 0.56);
+  backdrop-filter: blur(4px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.bm-dialog {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+    transition:
+      opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+      display 0.2s,
+      overlay 0.2s;
+    transition-behavior: allow-discrete;
+  }
+
+  dialog.bm-dialog[open] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    dialog.bm-dialog[open] {
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+    }
+  }
+
+  dialog.bm-dialog::backdrop {
+    opacity: 0;
+    transition:
+      opacity 0.2s ease-out,
+      display 0.2s,
+      overlay 0.2s;
+    transition-behavior: allow-discrete;
+  }
+
+  dialog.bm-dialog[open]::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    dialog.bm-dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+@supports not selector(:popover-open) {
+  [popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+.bm-popover-panel {
+  border: 1px solid rgba(22, 70, 50, 0.12);
+  border-radius: 1rem;
+  background: var(--surface-paper);
+  color: var(--text-ink);
+  box-shadow: 0 18px 44px rgba(10, 32, 23, 0.16);
+  padding: 0.5rem;
+}
+
+.bm-popover-panel:is(:popover-open, .\:popover-open) {
+  display: block;
+}
+
+@keyframes bm-bus-glide {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(calc(100% - 76px));
+  }
+}
+
+@keyframes bm-pulse-dot {
+  0% {
+    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.58);
+  }
+  70% {
+    box-shadow: 0 0 0 9px rgba(249, 115, 22, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0);
+  }
+}
+
+.bm-bus-track-runner {
+  transform: translateX(12%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bm-bus-track-runner[data-playing="true"] {
+    animation: bm-bus-glide 13s cubic-bezier(0.35, 0, 0.65, 1) infinite alternate;
+  }
+
+  .bm-beacon-dot {
+    animation: bm-pulse-dot 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+
+/* ============================================================================
+   6. PHYSICS-BASED EASING (modern-web-guidance: physics-based-easing)
+   ============================================================================ */
+:root {
+  --bm-spring: linear(
+    0, 0.016 0.6%, 0.065 1.3%, 0.24 2.6%, 0.92 6.8%, 1.14 9.5%, 1.18 11.4%,
+    1.15 13.6%, 1.01 19.2%, 0.96 23.5%, 0.97 28%, 1.01 38%, 0.996 55%, 1
+  );
+  --bm-bounce: linear(
+    0, 0.214 14.7%, 0.386 23.7%, 0.598 31.9%, 0.999 44.7%, 0.807 52.6%,
+    0.762 56%, 0.747 59.4%, 0.758 62.4%, 0.793 65.6%, 0.999 77.4%,
+    0.961 81.2%, 0.949 84.8%, 0.956 88%, 0.993 95.5%, 1
+  );
+}
+
+.bm-spring-btn {
+  /* Fallback for browsers without linear() */
+  transition:
+    transform 0.32s ease-out,
+    background-color 0.2s ease-out,
+    border-color 0.2s ease-out,
+    color 0.2s ease-out;
+  transition-timing-function: var(--bm-spring), ease-out, ease-out, ease-out;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bm-spring-btn:hover {
+    transform: translateY(-1.5px) scale(1.03);
+  }
+  .bm-spring-btn:active {
+    transform: translateY(0.5px) scale(0.96);
+  }
+}
+
+.bm-spring-pop {
+  transition: transform 0.42s ease-out;
+  transition-timing-function: var(--bm-bounce);
+}
+
+.bm-spring-pop[aria-pressed="true"] {
+  transform: scale(1.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bm-spring-btn,
+  .bm-spring-pop {
+    transition: none;
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+   7. DIRECTIONAL ROUTE & GROUP CARD VIEW TRANSITIONS
+      (modern-web-guidance: directional-navigation-transitions + group-element-transitions)
+   ============================================================================ */
+.bm-site-header {
+  view-transition-name: bm-site-header;
+}
+
+.bm-listing-card-vt {
+  view-transition-class: bm-listing-card;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+/* Keep root motionless during in-page card filter/sort shuffles */
+html:active-view-transition-type(grid-shuffle) {
+  view-transition-name: none;
+}
+
+::view-transition-group(.bm-listing-card) {
+  animation-duration: 0.46s;
+  animation-timing-function: ease-in-out;
+  animation-timing-function: var(--bm-spring);
+}
+
+::view-transition-new(.bm-listing-card):only-child {
+  animation: bm-vt-card-in 0.38s ease-out both;
+}
+
+::view-transition-old(.bm-listing-card):only-child {
+  animation: bm-vt-card-out 0.26s ease-in both;
+}
+
+@keyframes bm-vt-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+}
+
+@keyframes bm-vt-card-out {
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.94);
+  }
+}
+
+/* Directional SPA route navigation transitions */
+@keyframes bm-slide-to-left {
+  to {
+    opacity: 0.2;
+    transform: translateX(-6%);
+  }
+}
+@keyframes bm-slide-from-right {
+  from {
+    opacity: 0.2;
+    transform: translateX(6%);
+  }
+}
+@keyframes bm-slide-to-right {
+  to {
+    opacity: 0.2;
+    transform: translateX(6%);
+  }
+}
+@keyframes bm-slide-from-left {
+  from {
+    opacity: 0.2;
+    transform: translateX(-6%);
+  }
+}
+
+::view-transition-group(root) {
+  animation: 0.34s ease-in-out both;
+}
+
+html:active-view-transition-type(forward)::view-transition-old(root) {
+  animation-name: bm-slide-to-left;
+}
+html:active-view-transition-type(forward)::view-transition-new(root) {
+  animation-name: bm-slide-from-right;
+}
+
+html:active-view-transition-type(backward)::view-transition-old(root) {
+  animation-name: bm-slide-to-right;
+}
+html:active-view-transition-type(backward)::view-transition-new(root) {
+  animation-name: bm-slide-from-left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* ============================================================================
+   8. INTERACTIVE CONTENT REVEAL — FOG-CLEARING POINTER SPOTLIGHT
+      (modern-web-guidance: interactive-content-reveal)
+   ============================================================================ */
+@property --bm-spot-inner {
+  syntax: "<length-percentage>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --bm-spot-outer {
+  syntax: "<length-percentage>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+.bm-spotlight-container {
+  --mouse-x: 50%;
+  --mouse-y: 50%;
+  --bm-spot-inner: 0px;
+  --bm-spot-outer: 0px;
+}
+
+.bm-spotlight-container:hover {
+  --bm-spot-inner: 135px;
+  --bm-spot-outer: 245px;
+}
+
+.bm-spotlight-container[data-cleared="true"] {
+  --bm-spot-inner: 120%;
+  --bm-spot-outer: 140%;
+}
+
+.bm-spotlight-reveal {
+  transition:
+    --bm-spot-inner 0.28s ease-in-out,
+    --bm-spot-outer 0.28s ease-in-out;
+  -webkit-mask-image: radial-gradient(
+    circle at var(--mouse-x) var(--mouse-y),
+    black var(--bm-spot-inner, 0%),
+    transparent var(--bm-spot-outer, 0%)
+  );
+  mask-image: radial-gradient(
+    circle at var(--mouse-x) var(--mouse-y),
+    black var(--bm-spot-inner, 0%),
+    transparent var(--bm-spot-outer, 0%)
+  );
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bm-spotlight-reveal {
+    transition: none !important;
+  }
+}
+
+/* ============================================================================
+   9. SMOOTH NATIVE <details> ACCORDION (modern-web-guidance: accordion)
+   ============================================================================ */
+.bm-accordion-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  cursor: pointer;
+}
+
+.bm-accordion-summary::-webkit-details-marker {
+  display: none;
+}
+
+.bm-accordion-summary::before {
+  content: "";
+  inline-size: 1.1em;
+  block-size: 1.1em;
+  flex-shrink: 0;
+  background-color: var(--color-forest-700);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat center / contain;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat center / contain;
+  rotate: -90deg;
+}
+
+.bm-accordion details[open] > .bm-accordion-summary::before {
+  rotate: 0deg;
+}
+
+.bm-accordion details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.bm-accordion details:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bm-accordion-summary::before {
+    transition: rotate 0.22s ease-out;
+  }
+
+  .bm-accordion details::details-content {
+    transition: block-size, content-visibility, display;
+    transition-duration: 0.3s;
+    transition-timing-function: ease-in-out;
+    transition-behavior: allow-discrete;
+  }
+}
