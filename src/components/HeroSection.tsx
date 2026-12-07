@@ -161,14 +161,14 @@ export function HeroSection({
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(10, 32, 23, 0.56) 0%, rgba(16, 42, 31, 0.30) 44%, rgba(16, 42, 31, 0.42) 75%, rgba(246, 248, 247, 0.96) 100%)',
+              'linear-gradient(180deg, rgba(10, 32, 23, 0.64) 0%, rgba(12, 34, 24, 0.44) 45%, rgba(14, 38, 27, 0.50) 75%, rgba(246, 248, 247, 0.96) 100%)',
           }}
         />
         <div
           className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(ellipse 65% 60% at 22% 48%, rgba(10, 32, 23, 0.48), transparent 72%)',
+              'radial-gradient(ellipse 70% 65% at 24% 48%, rgba(8, 26, 19, 0.68), transparent 76%)',
           }}
         />
       </div>
@@ -252,7 +252,7 @@ export function HeroSection({
         {/* Geo Coordinates Line */}
         <div
           className="bm-hero-in mb-3 flex flex-wrap items-center gap-3 text-[11px] font-bold tracking-[0.16em] text-white/90 uppercase"
-          style={{ '--d': '0.68s', '--dy': '14px' } as CSSProperties}
+          style={{ '--d': '0.04s', '--dy': '10px' } as CSSProperties}
         >
           <span>{activeDestination.eyebrow}</span>
           <span aria-hidden="true" className="hidden h-px w-12 bg-white/40 sm:inline-block" />
@@ -262,11 +262,11 @@ export function HeroSection({
         </div>
 
         {/* Monumental Two-Tone Upright Display Headline with Masked 3D Line Unmask */}
-        <h1 className="max-w-4xl text-[clamp(2.4rem,5.7vw,4.6rem)] leading-[1.06] font-extrabold tracking-[-0.025em] text-white drop-shadow-[0_4px_24px_rgba(10,32,23,0.45)]">
+        <h1 className="max-w-4xl text-[clamp(2.4rem,5.7vw,4.6rem)] leading-[1.06] font-extrabold tracking-[-0.025em] text-white drop-shadow-[0_6px_28px_rgba(6,20,14,0.72)]">
           <span className="-mb-[0.08em] block overflow-hidden pb-[0.08em]">
             <span
               className="bm-hero-line block origin-[0_100%]"
-              style={{ '--d': '0.78s' } as CSSProperties}
+              style={{ '--d': '0.06s' } as CSSProperties}
             >
               {activeDestination.heroTitleLine1}
             </span>
@@ -274,7 +274,7 @@ export function HeroSection({
           <span className="-mb-[0.08em] block overflow-hidden pb-[0.08em]">
             <span
               className="bm-hero-line block origin-[0_100%] text-sunrise"
-              style={{ '--d': '0.92s' } as CSSProperties}
+              style={{ '--d': '0.12s' } as CSSProperties}
             >
               {activeDestination.heroTitleLine2}
             </span>
@@ -284,7 +284,7 @@ export function HeroSection({
         {/* Concise Subcopy */}
         <p
           className="bm-hero-in mt-4 max-w-2xl text-base leading-relaxed font-medium text-white/92 sm:text-lg"
-          style={{ '--d': '1.08s', '--dy': '16px' } as CSSProperties}
+          style={{ '--d': '0.16s', '--dy': '10px' } as CSSProperties}
         >
           {activeDestination.heroSubtitle}
         </p>
@@ -292,7 +292,7 @@ export function HeroSection({
         {/* Bottom Season Badge, Highlights & Atmospheric Controls Row (always above search dock!) */}
         <div
           className="bm-hero-in mt-6 flex flex-wrap items-center justify-between gap-4"
-          style={{ '--d': '1.2s', '--dy': '14px' } as CSSProperties}
+          style={{ '--d': '0.2s', '--dy': '10px' } as CSSProperties}
         >
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-semibold text-white/92 sm:text-sm">
             <span className="inline-flex items-center rounded-full border border-white/40 bg-forest-night/45 px-3.5 py-1 text-[11px] font-bold tracking-[0.12em] text-white uppercase backdrop-blur-sm">

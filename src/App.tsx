@@ -1,10 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { ArrowUpRight, Bike, Bus, Compass, Home, Mountain } from 'lucide-react'
-import { BookingModal } from './components/BookingModal'
 import { BookingSearchBar, type SearchFilters } from './components/BookingSearchBar'
 import { AmbientPageClouds, CloudCurtainIntro } from './components/CloudAtmosphere'
-import { CommandPalette } from './components/CommandPalette'
 import { ExploreToolsSection } from './components/ExploreToolsSection'
 import { FogSpotlightReveal } from './components/FogSpotlightReveal'
 import { Footer } from './components/Footer'
@@ -16,15 +14,6 @@ import { NightCabinShowcase } from './components/NightCabinShowcase'
 import { ReviewsSection } from './components/ReviewsSection'
 import { Tilt3D } from './components/Tilt3D'
 import { TravelFaqAccordion } from './components/TravelFaqAccordion'
-import {
-  ArticleModal,
-  GuaranteeModal,
-  OrderLookupModal,
-  PhotoLightboxModal,
-  SubmitReviewModal,
-  WishlistModal,
-} from './components/UtilityModals'
-import { WeatherRadarModal } from './components/WeatherRadarModal'
 import {
   DESTINATIONS,
   INITIAL_REVIEWS,
@@ -40,6 +29,35 @@ import {
   type TravelerReview,
   type TravelListing,
 } from './data/travelData'
+
+// Code-split modals so they add 0 KB to the initial above-the-fold JS payload
+const BookingModal = lazy(() =>
+  import('./components/BookingModal').then((m) => ({ default: m.BookingModal })),
+)
+const CommandPalette = lazy(() =>
+  import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette })),
+)
+const WeatherRadarModal = lazy(() =>
+  import('./components/WeatherRadarModal').then((m) => ({ default: m.WeatherRadarModal })),
+)
+const ArticleModal = lazy(() =>
+  import('./components/UtilityModals').then((m) => ({ default: m.ArticleModal })),
+)
+const GuaranteeModal = lazy(() =>
+  import('./components/UtilityModals').then((m) => ({ default: m.GuaranteeModal })),
+)
+const OrderLookupModal = lazy(() =>
+  import('./components/UtilityModals').then((m) => ({ default: m.OrderLookupModal })),
+)
+const PhotoLightboxModal = lazy(() =>
+  import('./components/UtilityModals').then((m) => ({ default: m.PhotoLightboxModal })),
+)
+const SubmitReviewModal = lazy(() =>
+  import('./components/UtilityModals').then((m) => ({ default: m.SubmitReviewModal })),
+)
+const WishlistModal = lazy(() =>
+  import('./components/UtilityModals').then((m) => ({ default: m.WishlistModal })),
+)
 const CabinPage = lazy(() =>
   import('./pages/CabinPage').then((m) => ({ default: m.CabinPage })),
 )
@@ -104,7 +122,7 @@ const PAGE_SHOWCASE_PORTALS: {
     title: 'Xe Cabin Đêm',
     badge: 'CHỌN KHOANG GIƯỜNG',
     desc: 'Nội thất khoang riêng có rèm, chọn trực tiếp giường Tầng 1/2 & bảng giá 12 tỉnh.',
-    image: '/images/exp-night-cabin.jpg',
+    image: '/images/exp-night-cabin.webp',
     icon: Bus,
   },
   {
@@ -112,7 +130,7 @@ const PAGE_SHOWCASE_PORTALS: {
     title: 'Homestay View Mây',
     badge: '4 KHUNG GIỜ NẮNG',
     desc: 'Bộ sưu tập bungalow kính tràn viền, bồn tắm gỗ & đệm sưởi ấm áp giữa đại ngàn.',
-    image: '/images/stay-cloud-villa.jpg',
+    image: '/images/stay-cloud-villa.webp',
     icon: Home,
   },
   {
@@ -120,7 +138,7 @@ const PAGE_SHOWCASE_PORTALS: {
     title: 'Thuê Xe Máy Đèo',
     badge: 'PG-1 · WAVE · XR150',
     desc: 'So sánh lực kéo leo dốc, độ bám đường sương mù & tính phí giao xe tận homestay.',
-    image: '/images/exp-motorbike.jpg',
+    image: '/images/exp-motorbike.webp',
     icon: Bike,
   },
   {
@@ -128,7 +146,7 @@ const PAGE_SHOWCASE_PORTALS: {
     title: 'Bản Đồ Biển Mây',
     badge: 'RADAR MỰC MÂY',
     desc: 'Mô phỏng độ cao biển mây 1.200–2.400m trên 8 tọa độ & lập lịch trình dự toán.',
-    image: '/images/hero-taxua.jpg',
+    image: '/images/hero-taxua.webp',
     icon: Mountain,
   },
   {
@@ -136,7 +154,7 @@ const PAGE_SHOWCASE_PORTALS: {
     title: 'Cẩm Nang & Đồ Đi',
     badge: 'TẠP CHÍ · CHECKLIST',
     desc: 'Kinh nghiệm bản địa, hướng la bàn 4 cung đường & checklist hành trang săn mây.',
-    image: '/images/exp-cafe-clouds.jpg',
+    image: '/images/exp-cafe-clouds.webp',
     icon: Compass,
   },
 ]
@@ -441,8 +459,8 @@ export default function App() {
       location: `Đón ${fare.pickupPoint} · ${fare.departTime}`,
       category: 'combo',
       categoryLabel: 'Xe cabin đêm',
-      image: '/images/exp-night-cabin.jpg',
-      gallery: ['/images/exp-night-cabin.jpg', activeDestination.heroImage],
+      image: '/images/exp-night-cabin.webp',
+      gallery: ['/images/exp-night-cabin.webp', activeDestination.heroImage],
       price: fare.roundTripK * 1000,
       packages: [
         {
@@ -492,7 +510,7 @@ export default function App() {
       reviewCount: 48,
       roomsLeft: 5,
       image: dest.heroImage,
-      gallery: [dest.heroImage, '/images/stay-cloud-villa.jpg', '/images/exp-cafe-clouds.jpg'],
+      gallery: [dest.heroImage, '/images/stay-cloud-villa.webp', '/images/exp-cafe-clouds.webp'],
       amenities: [
         `Xe cabin khứ hồi từ ${summary.pickupCity}`,
         `${summary.styleLabel} (${summary.days - 1} đêm)`,
@@ -695,55 +713,69 @@ export default function App() {
               </div>
             </section>
 
-            <NightCabinShowcase
-              destination={activeDestination}
-              selectedCity={filters.pickupCity}
-              onSelectCity={(city) => setFilters((prev) => ({ ...prev, pickupCity: city }))}
-              onBookCombo={handleBookComboFromCabin}
-              onJumpToCategory={(cat) =>
-                navigateTo(cat === 'homestay' ? '/homestay' : '/thue-xe-may')
-              }
-            />
+            <div className="bm-defer-section">
+              <NightCabinShowcase
+                destination={activeDestination}
+                selectedCity={filters.pickupCity}
+                onSelectCity={(city) => setFilters((prev) => ({ ...prev, pickupCity: city }))}
+                onBookCombo={handleBookComboFromCabin}
+                onJumpToCategory={(cat) =>
+                  navigateTo(cat === 'homestay' ? '/homestay' : '/thue-xe-may')
+                }
+              />
+            </div>
 
-            <ListingsSection
-              listings={listings}
-              activeCategory={listingCategory}
-              onCategoryChange={setListingCategory}
-              activeDestinationFilter={listingDestFilter}
-              onDestinationFilterChange={setListingDestFilter}
-              savedIds={savedIds}
-              onToggleSave={handleToggleSave}
-              onSelectListing={setSelectedListing}
-              nights={nights}
-            />
+            <div className="bm-defer-section">
+              <ListingsSection
+                listings={listings}
+                activeCategory={listingCategory}
+                onCategoryChange={setListingCategory}
+                activeDestinationFilter={listingDestFilter}
+                onDestinationFilterChange={setListingDestFilter}
+                savedIds={savedIds}
+                onToggleSave={handleToggleSave}
+                onSelectListing={setSelectedListing}
+                nights={nights}
+              />
+            </div>
 
-            <ExploreToolsSection
-              activeTool={exploreTool}
-              onChangeTool={setExploreTool}
-              activeDestination={activeDestinationId}
-              pickupCity={filters.pickupCity}
-              onBookPlannedTrip={handleBookPlannedTrip}
-            />
+            <div className="bm-defer-section">
+              <ExploreToolsSection
+                activeTool={exploreTool}
+                onChangeTool={setExploreTool}
+                activeDestination={activeDestinationId}
+                pickupCity={filters.pickupCity}
+                onBookPlannedTrip={handleBookPlannedTrip}
+              />
+            </div>
 
-            <FogSpotlightReveal
-              activeDestinationId={activeDestinationId}
-              onOpenWeather={() => setWeatherOpen(true)}
-              onOpenCloudMap={() => navigateTo('/ban-do-may')}
-            />
+            <div className="bm-defer-section">
+              <FogSpotlightReveal
+                activeDestinationId={activeDestinationId}
+                onOpenWeather={() => setWeatherOpen(true)}
+                onOpenCloudMap={() => navigateTo('/ban-do-may')}
+              />
+            </div>
 
-            <ReviewsSection
-              reviews={reviews}
-              onOpenSubmitReview={() => setReviewOpen(true)}
-              onOpenPhoto={(url, caption) => setLightboxPhoto({ url, caption })}
-            />
+            <div className="bm-defer-section">
+              <ReviewsSection
+                reviews={reviews}
+                onOpenSubmitReview={() => setReviewOpen(true)}
+                onOpenPhoto={(url, caption) => setLightboxPhoto({ url, caption })}
+              />
+            </div>
 
-            <TravelFaqAccordion />
+            <div className="bm-defer-section">
+              <TravelFaqAccordion />
+            </div>
 
-            <JournalSection
-              articles={JOURNAL_ARTICLES}
-              onReadArticle={setSelectedArticle}
-              onQuickAction={handleQuickLookupAction}
-            />
+            <div className="bm-defer-section">
+              <JournalSection
+                articles={JOURNAL_ARTICLES}
+                onReadArticle={setSelectedArticle}
+                onQuickAction={handleQuickLookupAction}
+              />
+            </div>
           </>
         )}
 
@@ -875,92 +907,112 @@ export default function App() {
         </div>
       )}
 
-      {/* Native <dialog> Modals */}
-      <WeatherRadarModal
-        open={weatherOpen}
-        onClose={() => setWeatherOpen(false)}
-        destinations={destinations}
-        initialDestinationId={activeDestinationId}
-        onSelectDestination={handleSelectDestination}
-        onOpenPlanner={() => navigateTo('/ban-do-may')}
-      />
+      {/* Native <dialog> Modals (lazy-loaded on demand for minimal initial JS) */}
+      <Suspense fallback={null}>
+        {weatherOpen && (
+          <WeatherRadarModal
+            open={weatherOpen}
+            onClose={() => setWeatherOpen(false)}
+            destinations={destinations}
+            initialDestinationId={activeDestinationId}
+            onSelectDestination={handleSelectDestination}
+            onOpenPlanner={() => navigateTo('/ban-do-may')}
+          />
+        )}
 
-      <BookingModal
-        key={selectedListing ? `${selectedListing.id}-${selectedListing.price}` : 'closed'}
-        listing={selectedListing}
-        onClose={() => setSelectedListing(null)}
-        defaultPickupCity={filters.pickupCity}
-        defaultCheckIn={filters.checkIn}
-        defaultCheckOut={filters.checkOut}
-        defaultGuests={filters.guests}
-        onBookingCreated={(record) => {
-          setBookings((prev) => [record, ...prev])
-          showToast(`Đã tạo đơn ${record.code} thành công!`)
-        }}
-        onViewOrder={(code) => {
-          setLookupSeed(code)
-          setLookupOpen(true)
-        }}
-      />
+        {selectedListing && (
+          <BookingModal
+            key={`${selectedListing.id}-${selectedListing.price}`}
+            listing={selectedListing}
+            onClose={() => setSelectedListing(null)}
+            defaultPickupCity={filters.pickupCity}
+            defaultCheckIn={filters.checkIn}
+            defaultCheckOut={filters.checkOut}
+            defaultGuests={filters.guests}
+            onBookingCreated={(record) => {
+              setBookings((prev) => [record, ...prev])
+              showToast(`Đã tạo đơn ${record.code} thành công!`)
+            }}
+            onViewOrder={(code) => {
+              setLookupSeed(code)
+              setLookupOpen(true)
+            }}
+          />
+        )}
 
-      <OrderLookupModal
-        key={`${lookupOpen}-${lookupSeed}`}
-        open={lookupOpen}
-        onClose={() => setLookupOpen(false)}
-        bookings={bookings}
-        initialQuery={lookupSeed}
-      />
+        {lookupOpen && (
+          <OrderLookupModal
+            key={`${lookupOpen}-${lookupSeed}`}
+            open={lookupOpen}
+            onClose={() => setLookupOpen(false)}
+            bookings={bookings}
+            initialQuery={lookupSeed}
+          />
+        )}
 
-      <WishlistModal
-        open={wishlistOpen}
-        onClose={() => setWishlistOpen(false)}
-        savedListings={savedListings}
-        onRemove={handleToggleSave}
-        onSelectListing={setSelectedListing}
-      />
+        {wishlistOpen && (
+          <WishlistModal
+            open={wishlistOpen}
+            onClose={() => setWishlistOpen(false)}
+            savedListings={savedListings}
+            onRemove={handleToggleSave}
+            onSelectListing={setSelectedListing}
+          />
+        )}
 
-      <SubmitReviewModal
-        open={reviewOpen}
-        onClose={() => setReviewOpen(false)}
-        onSubmitReview={(rev) => {
-          setReviews((prev) => [rev, ...prev])
-          showToast('Cảm ơn bạn đã gửi trải nghiệm lên cộng đồng BảnMây!')
-        }}
-      />
+        {reviewOpen && (
+          <SubmitReviewModal
+            open={reviewOpen}
+            onClose={() => setReviewOpen(false)}
+            onSubmitReview={(rev) => {
+              setReviews((prev) => [rev, ...prev])
+              showToast('Cảm ơn bạn đã gửi trải nghiệm lên cộng đồng BảnMây!')
+            }}
+          />
+        )}
 
-      <ArticleModal
-        article={selectedArticle}
-        onClose={() => setSelectedArticle(null)}
-        onOpenPlanner={() => navigateTo('/ban-do-may')}
-      />
+        {selectedArticle && (
+          <ArticleModal
+            article={selectedArticle}
+            onClose={() => setSelectedArticle(null)}
+            onOpenPlanner={() => navigateTo('/ban-do-may')}
+          />
+        )}
 
-      <PhotoLightboxModal
-        photo={lightboxPhoto}
-        onClose={() => setLightboxPhoto(null)}
-      />
+        {lightboxPhoto && (
+          <PhotoLightboxModal
+            photo={lightboxPhoto}
+            onClose={() => setLightboxPhoto(null)}
+          />
+        )}
 
-      <GuaranteeModal
-        open={guaranteeOpen}
-        onClose={() => setGuaranteeOpen(false)}
-      />
+        {guaranteeOpen && (
+          <GuaranteeModal
+            open={guaranteeOpen}
+            onClose={() => setGuaranteeOpen(false)}
+          />
+        )}
 
-      <CommandPalette
-        key={`cmd-${commandOpen}`}
-        open={commandOpen}
-        onClose={() => setCommandOpen(false)}
-        onNavigate={navigateTo}
-        onSelectDestination={handleSelectDestination}
-        onSelectListing={setSelectedListing}
-        onOpenWeather={() => setWeatherOpen(true)}
-        onOpenLookup={() => {
-          setLookupSeed('')
-          setLookupOpen(true)
-        }}
-        onReplayCurtain={() => {
-          navigateTo('/')
-          setCurtainKey((k) => k + 1)
-        }}
-      />
+        {commandOpen && (
+          <CommandPalette
+            key={`cmd-${commandOpen}`}
+            open={commandOpen}
+            onClose={() => setCommandOpen(false)}
+            onNavigate={navigateTo}
+            onSelectDestination={handleSelectDestination}
+            onSelectListing={setSelectedListing}
+            onOpenWeather={() => setWeatherOpen(true)}
+            onOpenLookup={() => {
+              setLookupSeed('')
+              setLookupOpen(true)
+            }}
+            onReplayCurtain={() => {
+              navigateTo('/')
+              setCurtainKey((k) => k + 1)
+            }}
+          />
+        )}
+      </Suspense>
     </div>
   )
 }

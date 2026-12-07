@@ -66,20 +66,17 @@ function CloudCurtainRunner({
         raf2 = requestAnimationFrame(() => {
           tPart = window.setTimeout(() => {
             if (!cancelled) setPhase('parting')
-          }, reduced ? 420 : 650)
+          }, reduced ? 40 : 90)
 
           tDone = window.setTimeout(() => {
             if (!cancelled) setPhase('done')
-          }, reduced ? 1450 : 3500)
+          }, reduced ? 520 : 1450)
         })
       })
     }
 
-    // Hold the full dense cloud blanket until fonts/initial frame settle (capped at 700ms)
-    // so the user ALWAYS sees the clouds covering the scene and then visibly parting open
-    const fontsReady = document.fonts?.ready ?? Promise.resolve()
-    const cap = new Promise<void>((resolve) => window.setTimeout(resolve, 700))
-    Promise.race([fontsReady, cap]).then(startPartingSequence)
+    // Start parting right after initial paint so LCP paints immediately while clouds visibly roll open
+    startPartingSequence()
 
     return () => {
       cancelled = true
@@ -177,16 +174,13 @@ function CloudCurtainRunner({
 
       {/* Center Highland Altitude Stamp */}
       <div className="bm-curtain-stamp-wrap pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center px-6 text-center">
-        <div className="inline-flex items-center gap-2 rounded-full border border-forest-900/12 bg-white/80 px-4 py-1.5 font-mono text-xs font-bold tracking-[0.24em] text-forest-800 uppercase shadow-xs backdrop-blur-sm">
+        <div className="inline-flex items-center gap-2 rounded-full border border-forest-900/12 bg-white/88 px-4 py-1.5 font-mono text-xs font-bold tracking-[0.24em] text-forest-800 uppercase shadow-xs backdrop-blur-sm">
           <span className="h-2 w-2 rounded-full bg-sunset-500" />
           <span>{altitudeM.toLocaleString('vi-VN')} M · BIỂN MÂY VÙNG CAO</span>
         </div>
-        <div className="mt-3 text-3xl font-black tracking-tight text-forest-900 sm:text-5xl">
+        <div className="mt-3 text-3xl font-black tracking-tight text-forest-900 drop-shadow-[0_2px_14px_rgba(255,255,255,0.9)] sm:text-5xl">
           {tagline ?? 'Vén mây đón bình minh'}{' '}
           <span className="text-sunset-600">{destinationName}</span>
-        </div>
-        <div className="mt-2 text-xs font-semibold tracking-[0.16em] text-forest-700/80 uppercase">
-          BảnMây Travel · Hành trình vùng cao Việt Nam
         </div>
       </div>
 

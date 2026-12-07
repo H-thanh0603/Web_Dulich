@@ -43,7 +43,7 @@ export function BookingSearchBar({
   return (
     <div
       className="bm-hero-in relative z-20 mx-auto -mt-[96px] max-w-[1240px] px-4 sm:px-6 lg:px-10"
-      style={{ '--d': '1.05s', '--dy': '22px' } as React.CSSProperties}
+      style={{ '--d': '0.18s', '--dy': '12px' } as React.CSSProperties}
     >
       <search className="bm-glass-light bm-liquid-sheen block rounded-[26px] p-4 sm:p-5">
         <form onSubmit={handleSubmit} aria-label="Tìm kiếm dịch vụ du lịch vùng cao">
