@@ -85,6 +85,12 @@ const STORAGE_KEYS = {
   destinations: 'banmay_destinations_v1',
 }
 
+const LEGACY_LOCAL_JPG_RE = /^(\/images\/[^/?#]+)\.jpe?g$/i
+
+function migrateLocalImageUrl(url: string): string {
+  return typeof url === 'string' ? url.replace(LEGACY_LOCAL_JPG_RE, '$1.webp') : url
+}
+
 const VALID_ROUTES: AppRoute[] = [
   '/',
   '/xe-cabin',
@@ -204,7 +210,13 @@ export default function App() {
   const [reviews, setReviews] = useState<TravelerReview[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.reviews)
-      return raw ? (JSON.parse(raw) as TravelerReview[]) : INITIAL_REVIEWS
+      if (!raw) return INITIAL_REVIEWS
+      const parsed = JSON.parse(raw)
+      if (!Array.isArray(parsed)) return INITIAL_REVIEWS
+      return (parsed as TravelerReview[]).map((r) => ({
+        ...r,
+        photos: Array.isArray(r.photos) ? r.photos.map(migrateLocalImageUrl) : [],
+      }))
     } catch {
       return INITIAL_REVIEWS
     }
@@ -213,7 +225,14 @@ export default function App() {
   const [listings, setListings] = useState<TravelListing[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.listings)
-      return raw ? (JSON.parse(raw) as TravelListing[]) : TRAVEL_LISTINGS
+      if (!raw) return TRAVEL_LISTINGS
+      const parsed = JSON.parse(raw)
+      if (!Array.isArray(parsed)) return TRAVEL_LISTINGS
+      return (parsed as TravelListing[]).map((item) => ({
+        ...item,
+        image: migrateLocalImageUrl(item.image),
+        gallery: Array.isArray(item.gallery) ? item.gallery.map(migrateLocalImageUrl) : [],
+      }))
     } catch {
       return TRAVEL_LISTINGS
     }
@@ -222,7 +241,13 @@ export default function App() {
   const [destinations, setDestinations] = useState<DestinationInfo[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.destinations)
-      return raw ? (JSON.parse(raw) as DestinationInfo[]) : DESTINATIONS
+      if (!raw) return DESTINATIONS
+      const parsed = JSON.parse(raw)
+      if (!Array.isArray(parsed)) return DESTINATIONS
+      return (parsed as DestinationInfo[]).map((dest) => ({
+        ...dest,
+        heroImage: migrateLocalImageUrl(dest.heroImage),
+      }))
     } catch {
       return DESTINATIONS
     }
