@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { api, ApiError } from './data/api'
+import { addDays, countNights, getOfferListing, todayInVietnam, type AdminData, type BookingListing, type Plan } from './data/booking'
 import { ArrowUpRight, Bike, Bus, Compass, Home, Mountain } from 'lucide-react'
 import { BookingSearchBar, type SearchFilters } from './components/BookingSearchBar'
-import { AmbientPageClouds, CloudCurtainIntro } from './components/CloudAtmosphere'
+import { CloudCurtainIntro } from './components/CloudAtmosphere'
 import { ExploreToolsSection } from './components/ExploreToolsSection'
 import { FogSpotlightReveal } from './components/FogSpotlightReveal'
 import { Footer } from './components/Footer'
@@ -12,17 +14,11 @@ import { ListingsSection } from './components/ListingsSection'
 import { Navbar, type AppRoute } from './components/Navbar'
 import { NightCabinShowcase } from './components/NightCabinShowcase'
 import { ReviewsSection } from './components/ReviewsSection'
-import { Tilt3D } from './components/Tilt3D'
 import { TravelFaqAccordion } from './components/TravelFaqAccordion'
 import {
   DESTINATIONS,
-  INITIAL_REVIEWS,
   JOURNAL_ARTICLES,
-  SAMPLE_BOOKINGS,
-  TRAVEL_LISTINGS,
-  type BookingRecord,
   type DestinationId,
-  type DestinationInfo,
   type JournalArticle,
   type PickupFare,
   type QUICK_LOOKUP_TAGS,
@@ -77,18 +73,10 @@ const AdminPage = lazy(() =>
   import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
 )
 
-const STORAGE_KEYS = {
-  bookings: 'banmay_bookings_v1',
-  saved: 'banmay_saved_v1',
-  reviews: 'banmay_reviews_v1',
-  listings: 'banmay_listings_v1',
-  destinations: 'banmay_destinations_v1',
-}
+const SAVED_KEY = 'banmay_saved_v1'
 
-const LEGACY_LOCAL_JPG_RE = /^(\/images\/[^/?#]+)\.jpe?g$/i
-
-function migrateLocalImageUrl(url: string): string {
-  return typeof url === 'string' ? url.replace(LEGACY_LOCAL_JPG_RE, '$1.webp') : url
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : 'Không thể hoàn tất yêu cầu.'
 }
 
 const VALID_ROUTES: AppRoute[] = [
@@ -99,6 +87,7 @@ const VALID_ROUTES: AppRoute[] = [
   '/ban-do-may',
   '/cam-nang',
   '/admin',
+  '/quyen-rieng-tu',
 ]
 
 function readRouteFromUrl(): AppRoute {
@@ -107,59 +96,49 @@ function readRouteFromUrl(): AppRoute {
 }
 
 function getDefaultDates() {
-  const start = new Date()
-  start.setDate(start.getDate() + 5)
-  const end = new Date(start)
-  end.setDate(end.getDate() + 1)
-  const fmt = (d: Date) => d.toISOString().slice(0, 10)
-  return { checkIn: fmt(start), checkOut: fmt(end) }
+  const checkIn = addDays(todayInVietnam(), 5)
+  return { checkIn, checkOut: addDays(checkIn, 1) }
 }
 
 const PAGE_SHOWCASE_PORTALS: {
   route: AppRoute
   title: string
   badge: string
-  desc: string
   image: string
   icon: typeof Bus
 }[] = [
   {
     route: '/xe-cabin',
-    title: 'Xe Cabin Đêm',
-    badge: 'CHỌN KHOANG GIƯỜNG',
-    desc: 'Nội thất khoang riêng có rèm, chọn trực tiếp giường Tầng 1/2 & bảng giá 12 tỉnh.',
+    title: 'Xe cabin đêm',
+    badge: 'Chọn khoang giường',
     image: '/images/exp-night-cabin.webp',
     icon: Bus,
   },
   {
     route: '/homestay',
-    title: 'Homestay View Mây',
-    badge: '4 KHUNG GIỜ NẮNG',
-    desc: 'Bộ sưu tập bungalow kính tràn viền, bồn tắm gỗ & đệm sưởi ấm áp giữa đại ngàn.',
+    title: 'Homestay view mây',
+    badge: 'Lưu trú trên núi',
     image: '/images/stay-cloud-villa.webp',
     icon: Home,
   },
   {
     route: '/thue-xe-may',
-    title: 'Thuê Xe Máy Đèo',
-    badge: 'PG-1 · WAVE · XR150',
-    desc: 'So sánh lực kéo leo dốc, độ bám đường sương mù & tính phí giao xe tận homestay.',
+    title: 'Thuê xe máy',
+    badge: 'PG-1, Wave, XR150',
     image: '/images/exp-motorbike.webp',
     icon: Bike,
   },
   {
     route: '/ban-do-may',
-    title: 'Bản Đồ Biển Mây',
-    badge: 'RADAR MỰC MÂY',
-    desc: 'Mô phỏng độ cao biển mây 1.200–2.400m trên 8 tọa độ & lập lịch trình dự toán.',
+    title: 'Bản đồ biển mây',
+    badge: 'Mực mây 1.200–2.400m',
     image: '/images/hero-taxua.webp',
     icon: Mountain,
   },
   {
     route: '/cam-nang',
-    title: 'Cẩm Nang & Đồ Đi',
-    badge: 'TẠP CHÍ · CHECKLIST',
-    desc: 'Kinh nghiệm bản địa, hướng la bàn 4 cung đường & checklist hành trang săn mây.',
+    title: 'Cẩm nang vùng cao',
+    badge: 'Tạp chí · Checklist',
     image: '/images/exp-cafe-clouds.webp',
     icon: Compass,
   },
@@ -171,104 +150,62 @@ export default function App() {
   const [currentRoute, setCurrentRoute] = useState<AppRoute>(() => readRouteFromUrl())
   const [lang, setLang] = useState<'vi' | 'en'>('vi')
   const [activeDestinationId, setActiveDestinationId] = useState<DestinationId>('taxua')
-  const [curtainKey, setCurtainKey] = useState(1)
-  const [cloudsPlaying, setCloudsPlaying] = useState(true)
+  const [curtainKey, setCurtainKey] = useState(0)
   const [filters, setFilters] = useState<SearchFilters>({
     service: 'combo',
     pickupCity: 'Hà Nội',
     destination: 'taxua',
-    tripSlot: 'night',
     checkIn: defaultDates.checkIn,
     checkOut: defaultDates.checkOut,
     guests: 2,
   })
 
   // Home listings filter state
+  const [homestayRegion, setHomestayRegion] = useState<DestinationId | null>(null)
   const [listingCategory, setListingCategory] = useState<'all' | TravelListing['category']>('all')
   const [listingDestFilter, setListingDestFilter] = useState<'all' | DestinationId>('all')
   const [exploreTool, setExploreTool] = useState<'map' | 'planner'>('map')
 
-  // Persisted user state
   const [savedIds, setSavedIds] = useState<string[]>(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEYS.saved)
-      return raw ? (JSON.parse(raw) as string[]) : ['mayer-cloud-villa', 'combo-san-may-2n1d']
+      const saved: unknown = JSON.parse(localStorage.getItem(SAVED_KEY) ?? '[]')
+      return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string') : []
     } catch {
-      return ['mayer-cloud-villa', 'combo-san-may-2n1d']
+      return []
     }
   })
-
-  const [bookings, setBookings] = useState<BookingRecord[]>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEYS.bookings)
-      return raw ? (JSON.parse(raw) as BookingRecord[]) : SAMPLE_BOOKINGS
-    } catch {
-      return SAMPLE_BOOKINGS
-    }
-  })
-
-  const [reviews, setReviews] = useState<TravelerReview[]>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEYS.reviews)
-      if (!raw) return INITIAL_REVIEWS
-      const parsed = JSON.parse(raw)
-      if (!Array.isArray(parsed)) return INITIAL_REVIEWS
-      return (parsed as TravelerReview[]).map((r) => ({
-        ...r,
-        photos: Array.isArray(r.photos) ? r.photos.map(migrateLocalImageUrl) : [],
-      }))
-    } catch {
-      return INITIAL_REVIEWS
-    }
-  })
-
-  const [listings, setListings] = useState<TravelListing[]>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEYS.listings)
-      if (!raw) return TRAVEL_LISTINGS
-      const parsed = JSON.parse(raw)
-      if (!Array.isArray(parsed)) return TRAVEL_LISTINGS
-      return (parsed as TravelListing[]).map((item) => ({
-        ...item,
-        image: migrateLocalImageUrl(item.image),
-        gallery: Array.isArray(item.gallery) ? item.gallery.map(migrateLocalImageUrl) : [],
-      }))
-    } catch {
-      return TRAVEL_LISTINGS
-    }
-  })
-
-  const [destinations, setDestinations] = useState<DestinationInfo[]>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEYS.destinations)
-      if (!raw) return DESTINATIONS
-      const parsed = JSON.parse(raw)
-      if (!Array.isArray(parsed)) return DESTINATIONS
-      return (parsed as DestinationInfo[]).map((dest) => ({
-        ...dest,
-        heroImage: migrateLocalImageUrl(dest.heroImage),
-      }))
-    } catch {
-      return DESTINATIONS
-    }
-  })
-
+  const [listings, setListings] = useState<TravelListing[]>([])
+  const [destinations, setDestinations] = useState(DESTINATIONS)
+  const [reviews, setReviews] = useState<TravelerReview[]>([])
+  const [availabilityResult, setAvailabilityResult] = useState<{ key: string; units: Record<string, number> } | null>(null)
+  const [inventoryVersion, setInventoryVersion] = useState(0)
+  const [catalogUnavailable, setCatalogUnavailable] = useState(false)
+  const [admin, setAdmin] = useState<AdminData | null>(null)
+  const [adminLoading, setAdminLoading] = useState(true)
+  const [adminError, setAdminError] = useState('')
+  const [adminKey, setAdminKey] = useState('')
+  const [adminBusy, setAdminBusy] = useState(false)
   // Dialog states
   const [weatherOpen, setWeatherOpen] = useState(false)
   const [lookupOpen, setLookupOpen] = useState(false)
   const [lookupSeed, setLookupSeed] = useState('')
+  const [lookupPhone, setLookupPhone] = useState('')
   const [wishlistOpen, setWishlistOpen] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
   const [guaranteeOpen, setGuaranteeOpen] = useState(false)
   const [commandOpen, setCommandOpen] = useState(false)
-  const [selectedListing, setSelectedListing] = useState<TravelListing | null>(null)
+  const [selectedListing, setSelectedListing] = useState<BookingListing | null>(null)
   const [selectedArticle, setSelectedArticle] = useState<JournalArticle | null>(null)
   const [lightboxPhoto, setLightboxPhoto] = useState<{ url: string; caption: string } | null>(null)
   const [toastMsg, setToastMsg] = useState<string | null>(null)
 
   useEffect(() => {
     const onPopState = () => {
-      setCurrentRoute(readRouteFromUrl())
+      const route = readRouteFromUrl()
+      setAdmin(null)
+      setAdminLoading(true)
+      setAdminError('')
+      setCurrentRoute(route)
       window.scrollTo({ top: 0, behavior: 'auto' })
     }
     const onKeyDown = (e: KeyboardEvent) => {
@@ -287,43 +224,65 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEYS.saved, JSON.stringify(savedIds))
+      localStorage.setItem(SAVED_KEY, JSON.stringify(savedIds))
     } catch {
-      // ignore storage quota errors
+      // Saved favorites are optional when storage is unavailable.
     }
   }, [savedIds])
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.bookings, JSON.stringify(bookings))
-    } catch {
-      // ignore
+    let active = true
+    const refresh = () => {
+      void api.catalog().then((data) => {
+        if (!active) return
+        setListings(data.listings)
+        setDestinations(data.destinations)
+        setReviews(data.reviews)
+        setCatalogUnavailable(false)
+      }).catch(() => {
+        if (active) setCatalogUnavailable(true)
+      })
     }
-  }, [bookings])
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => {
+      active = false
+      window.removeEventListener('focus', refresh)
+    }
+  }, [])
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.reviews, JSON.stringify(reviews))
-    } catch {
-      // ignore
-    }
-  }, [reviews])
+    if (currentRoute !== '/admin') return
+    let active = true
+    void api.admin().then((data) => {
+      if (active) setAdmin(data)
+    }).catch((error: unknown) => {
+      if (!active) return
+      setAdmin(null)
+      if (!(error instanceof ApiError && error.status === 401)) setAdminError(errorMessage(error))
+    }).finally(() => {
+      if (active) setAdminLoading(false)
+    })
+    return () => { active = false }
+  }, [currentRoute])
+
+  const availabilityKey = `${filters.checkIn}|${filters.checkOut}|${inventoryVersion}`
+  const availability = availabilityResult?.key === availabilityKey ? availabilityResult.units : null
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.listings, JSON.stringify(listings))
-    } catch {
-      // ignore
+    let active = true
+    const refresh = () => {
+      void api.availability(filters.checkIn, filters.checkOut).then((result) => {
+        if (active) setAvailabilityResult({ key: availabilityKey, units: result })
+      }).catch(() => { if (active) setAvailabilityResult(null) })
     }
-  }, [listings])
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.destinations, JSON.stringify(destinations))
-    } catch {
-      // ignore
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => {
+      active = false
+      window.removeEventListener('focus', refresh)
     }
-  }, [destinations])
+  }, [filters.checkIn, filters.checkOut, availabilityKey])
 
   // Scroll-entry IntersectionObserver fallback when native view() timeline is unavailable
   useEffect(() => {
@@ -372,7 +331,12 @@ export default function App() {
 
     const commitRoute = () => {
       window.history.pushState({}, '', route)
-      flushSync(() => setCurrentRoute(route))
+      flushSync(() => {
+        setAdmin(null)
+        setAdminLoading(true)
+        setAdminError('')
+        setCurrentRoute(route)
+      })
       window.scrollTo({ top: 0, behavior: 'auto' })
     }
 
@@ -397,19 +361,12 @@ export default function App() {
   const activeDestination =
     destinations.find((d) => d.id === activeDestinationId) ?? destinations[0]
 
-  const nights = useMemo(() => {
-    if (!filters.checkIn || !filters.checkOut) return 1
-    const diff = Math.round(
-      (new Date(filters.checkOut).getTime() - new Date(filters.checkIn).getTime()) / 86400000,
-    )
-    return Math.max(1, diff)
-  }, [filters.checkIn, filters.checkOut])
+  const nights = Math.max(1, countNights(filters.checkIn, filters.checkOut) || 1)
 
   const handleSelectDestination = (id: DestinationId) => {
     if (id !== activeDestinationId) {
       setActiveDestinationId(id)
       setFilters((prev) => ({ ...prev, destination: id }))
-      setCurtainKey((k) => k + 1)
     }
   }
 
@@ -427,6 +384,7 @@ export default function App() {
       return
     }
     if (next.service === 'homestay') {
+      setHomestayRegion(next.destination)
       navigateTo('/homestay')
       showToast(`Đang mở bộ sưu tập Homestay ${DESTINATIONS.find((d) => d.id === next.destination)?.name ?? ''}`)
       return
@@ -435,123 +393,22 @@ export default function App() {
     setListingDestFilter(next.destination)
     document.getElementById('listings')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     const destName = DESTINATIONS.find((d) => d.id === next.destination)?.name ?? ''
-    showToast(`Đang hiển thị chỗ trống tại ${destName} (${nights} đêm · ${next.guests} khách)`)
+    showToast(`Đang hiển thị dịch vụ tại ${destName} (${countNights(next.checkIn, next.checkOut)} đêm · ${next.guests} khách)`)
   }
 
   const handleBookComboFromCabin = (fare: PickupFare) => {
     setFilters((prev) => ({ ...prev, pickupCity: fare.city }))
-    const comboListing =
-      TRAVEL_LISTINGS.find((l) => l.category === 'combo') ?? TRAVEL_LISTINGS[0]
-    setSelectedListing({
-      ...comboListing,
-      title: `Combo Xe Cabin ${fare.city} ↔ ${activeDestination.name} 2N1Đ`,
-      location: `${fare.city} ↔ ${activeDestination.name}`,
-      price: fare.comboBaseK * 1000,
-      packages: [
-        {
-          id: 'combo-city-std',
-          name: `Combo Tiêu chuẩn từ ${fare.city} (2N1Đ)`,
-          detail: `Xe cabin khứ hồi đón tại ${fare.pickupPoint} + Homestay kính trung tâm`,
-          price: fare.comboBaseK * 1000,
-        },
-        {
-          id: 'combo-city-bike',
-          name: `Combo View Mây + Xe máy PG1/Wave từ ${fare.city}`,
-          detail: 'Bao gồm thêm 2 ngày xe máy giao tận cửa + phòng Đỉnh Gió',
-          price: (fare.comboBaseK + 290) * 1000,
-        },
-      ],
-    })
+    setSelectedListing(getOfferListing({ kind: 'cabin-combo', destinationId: activeDestination.id, city: fare.city }, listings))
   }
 
-  const handleBookCabinPod = ({
-    fare,
-    pods,
-    deck,
-  }: {
-    fare: PickupFare
-    pods: string[]
-    deck: 'lower' | 'upper'
-    isCouplePod: boolean
-  }) => {
+  const handleBookCabinPod = ({ fare, pods }: { fare: PickupFare; pods: string[] }) => {
     setFilters((prev) => ({ ...prev, pickupCity: fare.city, guests: pods.length }))
-    const comboListing =
-      TRAVEL_LISTINGS.find((l) => l.category === 'combo') ?? TRAVEL_LISTINGS[0]
-    setSelectedListing({
-      ...comboListing,
-      id: `cabin-pods-${fare.city}-${pods.join('-')}`,
-      title: `Vé Xe Cabin ${fare.city} ↔ ${activeDestination.name} (Khoang ${pods.join(', ')})`,
-      location: `Đón ${fare.pickupPoint} · ${fare.departTime}`,
-      category: 'combo',
-      categoryLabel: 'Xe cabin đêm',
-      image: '/images/exp-night-cabin.webp',
-      gallery: ['/images/exp-night-cabin.webp', activeDestination.heroImage],
-      price: fare.roundTripK * 1000,
-      packages: [
-        {
-          id: 'pod-ticket',
-          name: `Vé khứ hồi ${deck === 'lower' ? 'Tầng 1' : 'Tầng 2'} · Khoang ${pods.join(', ')}`,
-          detail: `Xe cabin 22 phòng có rèm riêng + xe trung chuyển tận homestay`,
-          price: fare.roundTripK * 1000,
-        },
-        {
-          id: 'pod-combo',
-          name: `Nâng cấp Combo Xe Cabin + 1 đêm Homestay kính`,
-          detail: `Tiết kiệm so với đặt lẻ, giữ đúng khoang ${pods.join(', ')}`,
-          price: fare.comboBaseK * 1000,
-        },
-      ],
-    })
+    setSelectedListing(getOfferListing({ kind: 'cabin', destinationId: activeDestination.id, city: fare.city, pods }, listings))
   }
 
-  const handleBookPlannedTrip = (summary: {
-    destinationId: DestinationId
-    days: number
-    guests: number
-    pickupCity: string
-    styleLabel: string
-    estimatedPerPerson: number
-    spots: string[]
-  }) => {
-    const dest = DESTINATIONS.find((d) => d.id === summary.destinationId) ?? DESTINATIONS[0]
-    setFilters((prev) => ({
-      ...prev,
-      pickupCity: summary.pickupCity,
-      guests: summary.guests,
-      destination: summary.destinationId,
-    }))
-    setSelectedListing({
-      id: `custom-plan-${summary.destinationId}`,
-      title: `Lịch trình thiết kế riêng ${dest.name} ${summary.days}N${summary.days - 1}Đ`,
-      destination: summary.destinationId,
-      location: `${summary.pickupCity} ↔ ${dest.name}`,
-      category: 'combo',
-      categoryLabel: 'Lịch trình riêng',
-      description: `Trọn gói theo lịch trình bạn tự thiết kế gồm ${summary.spots.length} điểm săn mây.`,
-      fullDescription: `Lịch trình ${summary.days} ngày ${summary.days - 1} đêm xuất phát từ ${summary.pickupCity}, lưu trú hạng ${summary.styleLabel}. Điểm ghé đã chọn: ${summary.spots.join(', ')}.`,
-      price: summary.estimatedPerPerson,
-      unit: '/khách',
-      rating: 5.0,
-      reviewCount: 48,
-      roomsLeft: 5,
-      image: dest.heroImage,
-      gallery: [dest.heroImage, '/images/stay-cloud-villa.webp', '/images/exp-cafe-clouds.webp'],
-      amenities: [
-        `Xe cabin khứ hồi từ ${summary.pickupCity}`,
-        `${summary.styleLabel} (${summary.days - 1} đêm)`,
-        'Bản đồ giờ vàng săn mây chi tiết',
-        'Hỗ trợ 24/7 bởi điều phối bản địa',
-      ],
-      packages: [
-        {
-          id: 'plan-exact',
-          name: `Trọn gói theo dự toán (${summary.days}N${summary.days - 1}Đ)`,
-          detail: `${summary.styleLabel} + Xe cabin khứ hồi + Điểm ghé đã chọn`,
-          price: summary.estimatedPerPerson,
-        },
-      ],
-      coordinates: dest.coords,
-    })
+  const handleBookPlannedTrip = (plan: Plan) => {
+    setFilters((prev) => ({ ...prev, pickupCity: plan.pickupCity, guests: plan.guests, destination: plan.destinationId }))
+    setSelectedListing(getOfferListing({ kind: 'plan', ...plan }, listings))
   }
 
   const handleToggleSave = (id: string) => {
@@ -569,6 +426,7 @@ export default function App() {
     else if (action === 'cabin') navigateTo('/xe-cabin')
     else if (action === 'lookup') {
       setLookupSeed('')
+      setLookupPhone('')
       setLookupOpen(true)
     } else if (action === 'guarantee') {
       setGuaranteeOpen(true)
@@ -580,60 +438,52 @@ export default function App() {
     [savedIds, listings],
   )
 
-  const bikeListing =
-    listings.find((l) => l.category === 'motorbike') ?? listings[0]
+  const bikeListing = listings.find((item) => item.category === 'motorbike' && item.packages.some((pkg) => pkg.id === 'pg1'))
 
-  const handleUpdateDestinationWeather = (
-    id: DestinationId,
-    patch: {
-      currentTemp?: number
-      cloudIndex?: number
-      bestSpotToday?: string
-      day0CloudChance?: number
-      day0Tip?: string
-    },
-  ) => {
-    setDestinations((prev) =>
-      prev.map((d) => {
-        if (d.id !== id) return d
-        const nextForecast = d.forecast.map((day, i) => {
-          if (i !== 0) return day
-          return {
-            ...day,
-            cloudChance: patch.day0CloudChance ?? day.cloudChance,
-            tip: patch.day0Tip ?? day.tip,
-          }
-        })
-        return {
-          ...d,
-          currentTemp: patch.currentTemp ?? d.currentTemp,
-          cloudIndex: patch.cloudIndex ?? d.cloudIndex,
-          bestSpotToday: patch.bestSpotToday ?? d.bestSpotToday,
-          forecast: nextForecast,
-        }
-      }),
-    )
+  const applyAdmin = (data: AdminData) => {
+    setAdmin(data)
+    setListings(data.listings)
+    setDestinations(data.destinations)
+    setReviews(data.reviews.filter((item) => !item.pending))
   }
 
-  const handleResetAllData = () => {
-    setBookings(SAMPLE_BOOKINGS)
-    setListings(TRAVEL_LISTINGS)
-    setDestinations(DESTINATIONS)
-    setReviews(INITIAL_REVIEWS)
-    showToast('Đã khôi phục toàn bộ dữ liệu mẫu mặc định')
+  const runAdminAction = async (action: string, body: object, message?: string) => {
+    setAdminError('')
+    try {
+      applyAdmin(await api.adminAction(action, body))
+      setInventoryVersion((version) => version + 1)
+      if (message) showToast(message)
+      return true
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) setAdmin(null)
+      setAdminError(errorMessage(error))
+      return false
+    }
+  }
+
+  const loginAdmin = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setAdminBusy(true)
+    setAdminError('')
+    try {
+      applyAdmin(await api.login(adminKey.trim()))
+      setAdminKey('')
+    } catch (error) {
+      setAdminError(errorMessage(error))
+    } finally {
+      setAdminBusy(false)
+    }
   }
 
   return (
     <div className="alpine-canvas relative min-h-dvh text-ink">
-      {/* Automatic 3-Phase Volumetric Opening Cloud Curtain */}
-      <CloudCurtainIntro
-        replayKey={curtainKey}
-        destinationName={activeDestination.name}
-        altitudeM={activeDestination.altitudeM}
-      />
-
-      {/* Ambient drifting highland cloud wisps on home canvas */}
-      {currentRoute === '/' && <AmbientPageClouds playing={cloudsPlaying} />}
+      {currentRoute === '/' && curtainKey > 0 && (
+        <CloudCurtainIntro
+          replayKey={curtainKey}
+          destinationName={activeDestination.name}
+          altitudeM={activeDestination.altitudeM}
+        />
+      )}
 
       <Navbar
         currentRoute={currentRoute}
@@ -641,10 +491,10 @@ export default function App() {
         lang={lang}
         onToggleLang={() => setLang((prev) => (prev === 'vi' ? 'en' : 'vi'))}
         savedCount={savedIds.length}
-        bookingCount={bookings.length}
         onOpenWeather={() => setWeatherOpen(true)}
         onOpenLookup={() => {
           setLookupSeed('')
+          setLookupPhone('')
           setLookupOpen(true)
         }}
         onOpenWishlist={() => setWishlistOpen(true)}
@@ -652,7 +502,15 @@ export default function App() {
         onOpenCommand={() => setCommandOpen(true)}
       />
 
-      <main className="relative z-10">
+      <main className={`relative z-10 ${
+        currentRoute === '/' ? 'bm-editorial-home'
+          : currentRoute === '/admin' || currentRoute === '/quyen-rieng-tu' ? '' : 'bm-editorial-page'
+      }`}>
+        {catalogUnavailable && currentRoute !== '/admin' && (
+          <p role="alert" className="mx-auto max-w-3xl px-5 pt-24 text-sm text-rose-800">
+            Chưa tải được danh mục từ máy chủ. Vui lòng tải lại trang hoặc liên hệ qua thông tin ở cuối trang.
+          </p>
+        )}
         {currentRoute === '/' && (
           <>
             <HeroSection
@@ -660,10 +518,7 @@ export default function App() {
               activeDestination={activeDestination}
               onSelectDestination={handleSelectDestination}
               onOpenWeather={() => setWeatherOpen(true)}
-              onReplayCurtain={() => setCurtainKey((k) => k + 1)}
-              curtainKey={curtainKey}
-              cloudsPlaying={cloudsPlaying}
-              onToggleClouds={() => setCloudsPlaying((v) => !v)}
+              onOpenCloudMap={() => navigateTo('/ban-do-may')}
               lang={lang}
             />
 
@@ -673,66 +528,46 @@ export default function App() {
               onSubmitSearch={handleSearchSubmit}
             />
 
-            {/* Dedicated Photographic + Liquid Glass Specialized Pages Portal Strip */}
-            <section className="mx-auto max-w-[1240px] px-4 pt-12 sm:px-6 lg:px-10">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-[28px]">
-                    Khám phá 5 không gian dịch vụ chuyên biệt
-                  </h2>
-                  <p className="mt-1 text-sm text-ink-muted">
-                    Mỗi trang mang bảng màu, bố cục kính Liquid Glass và bộ công cụ tương tác riêng.
-                  </p>
-                </div>
+            <section className="bm-editorial-services bm-editorial-width" aria-labelledby="home-services-title">
+              <div className="bm-editorial-section-heading">
+                <h2 id="home-services-title">Đi xa theo cách của bạn.</h2>
+                <p>Chọn một chuyến xe, một nơi thức dậy giữa mây, hoặc tự lái qua những cung đường đèo.</p>
               </div>
 
-              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                {PAGE_SHOWCASE_PORTALS.map((portal) => {
+              <div className="bm-editorial-service-grid">
+                {PAGE_SHOWCASE_PORTALS.slice(0, 3).map((portal) => (
+                  <a key={portal.route} href={portal.route} className="bm-editorial-service"
+                    onClick={(event) => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                      event.preventDefault()
+                      navigateTo(portal.route)
+                    }}>
+                    <img src={portal.image} alt="" loading="lazy" width={640} height={480} />
+                    <div className="bm-editorial-service-content">
+                      <div>
+                        <span>{portal.badge}</span>
+                        <h3>{portal.title}</h3>
+                      </div>
+                      <ArrowUpRight size={22} aria-hidden="true" />
+                    </div>
+                  </a>
+                ))}
+              </div>
+
+              <div className="bm-editorial-service-links">
+                {PAGE_SHOWCASE_PORTALS.slice(3).map((portal) => {
                   const Icon = portal.icon
                   return (
-                    <Tilt3D key={portal.route} maxTilt={5} className="rounded-[24px]">
-                      <button
-                        type="button"
-                        onClick={() => navigateTo(portal.route)}
-                        className="group relative flex h-[250px] w-full flex-col justify-between overflow-hidden rounded-[24px] border border-white/60 bg-forest-night p-3 text-left shadow-[0_14px_34px_rgba(16,42,30,0.12)]"
-                      >
-                        <img
-                          src={portal.image}
-                          alt={portal.title}
-                          loading="lazy"
-                          width={480}
-                          height={360}
-                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="absolute inset-0 bg-gradient-to-t from-forest-night/88 via-forest-night/25 to-forest-night/20"
-                        />
-
-                        {/* Top Liquid Glass Icon + Arrow */}
-                        <div className="relative z-10 flex items-center justify-between">
-                          <span className="bm-glass-pill flex h-9 w-9 items-center justify-center rounded-full text-sunrise">
-                            <Icon className="h-4 w-4" aria-hidden="true" />
-                          </span>
-                          <span className="bm-glass-pill flex h-8 w-8 items-center justify-center rounded-full text-white transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                          </span>
-                        </div>
-
-                        {/* Bottom Liquid Glass Info Slab */}
-                        <div className="bm-glass-dark relative z-10 rounded-[18px] p-3 text-white">
-                          <div className="font-mono text-[9.5px] font-bold tracking-wider text-sunrise uppercase">
-                            {portal.badge}
-                          </div>
-                          <div className="mt-0.5 text-sm font-extrabold text-white">
-                            {portal.title}
-                          </div>
-                          <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-forest-100/85">
-                            {portal.desc}
-                          </p>
-                        </div>
-                      </button>
-                    </Tilt3D>
+                    <a key={portal.route} href={portal.route}
+                      onClick={(event) => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                        event.preventDefault()
+                        navigateTo(portal.route)
+                      }}>
+                      <Icon size={18} aria-hidden="true" />
+                      <span>{portal.title}</span>
+                      <ArrowUpRight size={15} aria-hidden="true" />
+                    </a>
                   )
                 })}
               </div>
@@ -753,6 +588,7 @@ export default function App() {
             <div className="bm-defer-section">
               <ListingsSection
                 listings={listings}
+                availability={availability}
                 activeCategory={listingCategory}
                 onCategoryChange={setListingCategory}
                 activeDestinationFilter={listingDestFilter}
@@ -814,6 +650,11 @@ export default function App() {
           {currentRoute === '/xe-cabin' && (
             <CabinPage
               destination={activeDestination}
+              checkIn={filters.checkIn}
+              checkOut={filters.checkOut}
+              inventoryVersion={inventoryVersion}
+              onDatesChange={(checkIn, checkOut) => setFilters((prev) => ({ ...prev, checkIn, checkOut }))}
+              onBookCombo={handleBookComboFromCabin}
               selectedCity={filters.pickupCity}
               onSelectCity={(city) => setFilters((prev) => ({ ...prev, pickupCity: city }))}
               onBookCabinPod={handleBookCabinPod}
@@ -823,7 +664,10 @@ export default function App() {
 
           {currentRoute === '/homestay' && (
             <HomestayPage
+              key={homestayRegion ?? 'all'}
               listings={listings}
+              initialRegion={homestayRegion}
+              availability={availability}
               savedIds={savedIds}
               onToggleSave={handleToggleSave}
               onSelectListing={setSelectedListing}
@@ -857,56 +701,71 @@ export default function App() {
             />
           )}
 
+          {currentRoute === '/quyen-rieng-tu' && (
+            <section className="mx-auto max-w-[760px] space-y-5 px-5 pt-28 pb-20">
+              <h1 className="text-3xl font-bold">Chính sách quyền riêng tư</h1>
+              <p>BảnMây Travel sử dụng họ tên, số điện thoại, ngày đi và thông tin trong yêu cầu để liên hệ, xác nhận và hỗ trợ đặt dịch vụ.</p>
+              <p>Nhân viên có quyền quản trị xử lý thông tin liên hệ. Khi tra cứu, hệ thống yêu cầu mã đơn và số điện thoại rồi chỉ hiển thị thông tin chuyến đi và trạng thái.</p>
+              <p>Phiên quản trị sử dụng cookie. Danh sách yêu thích được lưu trên trình duyệt của bạn. Tên và nội dung đánh giá sẽ xuất hiện công khai sau khi được duyệt.</p>
+              <p>Vui lòng tránh nhập thông tin thanh toán hoặc giấy tờ tùy thân vào ghi chú. Để hỏi về dữ liệu hoặc yêu cầu cập nhật, xóa dữ liệu, hãy liên hệ <a className="underline" href="mailto:lienhe@banmaytravel.vn">lienhe@banmaytravel.vn</a>.</p>
+            </section>
+          )}
+
           {currentRoute === '/admin' && (
-            <AdminPage
-              bookings={bookings}
-              listings={listings}
-              destinations={destinations}
-              reviews={reviews}
-              onUpdateBookingStatus={(code, status) => {
-                setBookings((prev) =>
-                  prev.map((b) => (b.code === code ? { ...b, status } : b)),
-                )
-                showToast(`Đã cập nhật đơn ${code} → ${status}`)
-              }}
-              onCreateBooking={(record) => {
-                setBookings((prev) => [record, ...prev])
-                showToast(`Đã tạo đơn thủ công ${record.code}`)
-              }}
-              onDeleteBooking={(code) => {
-                setBookings((prev) => prev.filter((b) => b.code !== code))
-                showToast(`Đã xoá đơn ${code}`)
-              }}
-              onUpdateListing={(id, patch) => {
-                setListings((prev) =>
-                  prev.map((l) => (l.id === id ? { ...l, ...patch } : l)),
-                )
-              }}
-              onAddListing={(created) => {
-                setListings((prev) => [created, ...prev])
-                showToast(`Đã thêm "${created.title}" lên trang khách`)
-              }}
-              onDeleteListing={(id) => {
-                setListings((prev) => prev.filter((l) => l.id !== id))
-                showToast('Đã gỡ dịch vụ khỏi danh sách')
-              }}
-              onUpdateDestinationWeather={handleUpdateDestinationWeather}
-              onReplyReview={(reviewId, reply) => {
-                setReviews((prev) =>
-                  prev.map((r) => (r.id === reviewId ? { ...r, hostReply: reply } : r)),
-                )
-                showToast('Đã lưu phản hồi chính thức của BảnMây')
-              }}
-              onDeleteReview={(reviewId) => {
-                setReviews((prev) => prev.filter((r) => r.id !== reviewId))
-                showToast('Đã xoá đánh giá')
-              }}
-              onResetAllData={handleResetAllData}
-              onOpenWeatherRadar={(destId) => {
-                setActiveDestinationId(destId)
-                setWeatherOpen(true)
-              }}
-            />
+            <>
+              {adminError && (
+                <p role="alert" className="mx-auto max-w-xl px-5 pt-24 text-sm text-rose-800">{adminError}</p>
+              )}
+              {adminLoading ? (
+                <p role="status" className="mx-auto max-w-xl px-5 pt-28 pb-16">Đang kiểm tra phiên quản trị…</p>
+              ) : admin ? (
+                <AdminPage
+                  bookings={admin.bookings}
+                  listings={admin.listings}
+                  destinations={admin.destinations}
+                  reviews={admin.reviews}
+                  onUpdateBookingStatus={(code, status) => runAdminAction('order-status', { code, status })}
+                  onCreateBooking={(record) => runAdminAction('order-create', { record }, 'Đã lưu đơn thủ công')}
+                  onDeleteBooking={(code) => runAdminAction('order-delete', { code }, 'Đã xóa đơn')}
+                  onUpdateListing={(id, patch) => runAdminAction('listing-update', { id, patch })}
+                  onAddListing={(listing) => runAdminAction('listing-add', { listing }, 'Đã thêm dịch vụ')}
+                  onDeleteListing={(id) => runAdminAction('listing-delete', { id }, 'Đã gỡ dịch vụ')}
+                  onUpdateDestinationWeather={(id, patch) => runAdminAction('weather-update', { id, patch })}
+                  onReplyReview={(id, reply) => runAdminAction('review-reply', { id, reply }, 'Đã lưu phản hồi')}
+                  onPublishReview={(id) => runAdminAction('review-publish', { id }, 'Đã duyệt đánh giá')}
+                  onDeleteReview={(id) => runAdminAction('review-delete', { id }, 'Đã xóa đánh giá')}
+                  onRefresh={() => {
+                    void api.admin().then(applyAdmin).catch((error: unknown) => {
+                      if (error instanceof ApiError && error.status === 401) setAdmin(null)
+                      setAdminError(errorMessage(error))
+                    })
+                  }}
+                  onLogout={() => {
+                    void api.logout().then(() => setAdmin(null)).catch((error: unknown) => setAdminError(errorMessage(error)))
+                  }}
+                  onOpenWeatherRadar={(destId) => {
+                    setActiveDestinationId(destId)
+                    setWeatherOpen(true)
+                  }}
+                />
+              ) : (
+                <section className="mx-auto max-w-xl px-5 pt-28 pb-20">
+                  <h1 className="mb-5 text-3xl font-bold">Đăng nhập quản trị</h1>
+                  <form onSubmit={(event) => void loginAdmin(event)} className="space-y-4 rounded-xl border border-rule bg-surface p-6">
+                    <label className="block text-sm font-semibold">
+                      Khóa quản trị
+                      <input type="password" required autoComplete="current-password" maxLength={64}
+                        value={adminKey} onChange={(event) => setAdminKey(event.target.value)}
+                        className="mt-2 w-full rounded-lg border border-rule px-3 py-2" />
+                    </label>
+                    <button type="submit" disabled={adminBusy}
+                      className="rounded-lg bg-forest-800 px-4 py-2 text-sm font-bold text-white">
+                      {adminBusy ? 'Đang đăng nhập…' : 'Đăng nhập'}
+                    </button>
+                  </form>
+                </section>
+              )}
+            </>
           )}
         </Suspense>
       </main>
@@ -915,6 +774,7 @@ export default function App() {
         onOpenWeather={() => setWeatherOpen(true)}
         onOpenLookup={() => {
           setLookupSeed('')
+          setLookupPhone('')
           setLookupOpen(true)
         }}
         onOpenGuarantee={() => setGuaranteeOpen(true)}
@@ -954,12 +814,10 @@ export default function App() {
             defaultCheckIn={filters.checkIn}
             defaultCheckOut={filters.checkOut}
             defaultGuests={filters.guests}
-            onBookingCreated={(record) => {
-              setBookings((prev) => [record, ...prev])
-              showToast(`Đã tạo đơn ${record.code} thành công!`)
-            }}
-            onViewOrder={(code) => {
+            onBookingCreated={() => setInventoryVersion((version) => version + 1)}
+            onViewOrder={(code, phone) => {
               setLookupSeed(code)
+              setLookupPhone(phone)
               setLookupOpen(true)
             }}
           />
@@ -970,8 +828,8 @@ export default function App() {
             key={`${lookupOpen}-${lookupSeed}`}
             open={lookupOpen}
             onClose={() => setLookupOpen(false)}
-            bookings={bookings}
             initialQuery={lookupSeed}
+            initialPhone={lookupPhone}
           />
         )}
 
@@ -989,9 +847,9 @@ export default function App() {
           <SubmitReviewModal
             open={reviewOpen}
             onClose={() => setReviewOpen(false)}
-            onSubmitReview={(rev) => {
-              setReviews((prev) => [rev, ...prev])
-              showToast('Cảm ơn bạn đã gửi trải nghiệm lên cộng đồng BảnMây!')
+            onSubmitReview={async (review) => {
+              await api.submitReview(review)
+              showToast('Đã nhận đánh giá. Đánh giá sẽ hiển thị sau khi được duyệt.')
             }}
           />
         )}
@@ -1020,6 +878,7 @@ export default function App() {
 
         {commandOpen && (
           <CommandPalette
+            catalogListings={listings}
             key={`cmd-${commandOpen}`}
             open={commandOpen}
             onClose={() => setCommandOpen(false)}
@@ -1029,6 +888,7 @@ export default function App() {
             onOpenWeather={() => setWeatherOpen(true)}
             onOpenLookup={() => {
               setLookupSeed('')
+              setLookupPhone('')
               setLookupOpen(true)
             }}
             onReplayCurtain={() => {

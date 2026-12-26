@@ -1,3 +1,4 @@
+import { planBudget, STAY_TIERS, type Plan, type StayTier } from '../data/booking'
 import { useMemo, useState } from 'react'
 import {
   Calculator,
@@ -9,7 +10,6 @@ import {
   Mountain,
   Plus,
   Route,
-  Sparkles,
   Users,
 } from 'lucide-react'
 import {
@@ -27,24 +27,8 @@ interface ExploreToolsSectionProps {
   onChangeTool: (tool: 'map' | 'planner') => void
   activeDestination: DestinationId
   pickupCity: string
-  onBookPlannedTrip: (summary: {
-    destinationId: DestinationId
-    days: number
-    guests: number
-    pickupCity: string
-    styleLabel: string
-    estimatedPerPerson: number
-    spots: string[]
-  }) => void
+  onBookPlannedTrip: (plan: Plan) => void
 }
-
-type StayTier = 'budget' | 'cloud-view' | 'retreat'
-
-const STAY_TIERS: { id: StayTier; label: string; perNightPerPerson: number; desc: string }[] = [
-  { id: 'budget', label: 'Homestay bản địa', perNightPerPerson: 260000, desc: 'Phòng gỗ ấm áp trung tâm' },
-  { id: 'cloud-view', label: 'Bungalow view mây', perNightPerPerson: 420000, desc: 'Cửa kính tràn viền, đệm sưởi' },
-  { id: 'retreat', label: 'Retreat & Glamping', perNightPerPerson: 690000, desc: 'Bồn tắm gỗ / lò sưởi củi' },
-]
 
 export function ExploreToolsSection({
   activeTool,
@@ -81,31 +65,8 @@ export function ExploreToolsSection({
     )
   }
 
-  const budget = useMemo(() => {
-    const fare = PICKUP_FARES.find((f) => f.city === planCity) ?? PICKUP_FARES[0]
-    const nights = planDays - 1
-    const tier = STAY_TIERS.find((t) => t.id === planTier) ?? STAY_TIERS[1]
-
-    const cabinPerPerson = fare.roundTripK * 1000
-    const stayPerPerson = tier.perNightPerPerson * nights
-    const motorbikePerPerson = includeMotorbike
-      ? Math.round((190000 * planDays) / Math.min(2, planGuests))
-      : 120000 // xe ôm trung chuyển nhẹ
-    const foodAndEntryPerPerson = 240000 * planDays
-    const perPerson = cabinPerPerson + stayPerPerson + motorbikePerPerson + foodAndEntryPerPerson
-    const groupTotal = perPerson * planGuests
-
-    return {
-      cabinPerPerson,
-      stayPerPerson,
-      motorbikePerPerson,
-      foodAndEntryPerPerson,
-      perPerson,
-      groupTotal,
-      tierLabel: tier.label,
-      nights,
-    }
-  }, [planCity, planDays, planTier, includeMotorbike, planGuests])
+  const budget = planBudget({ pickupCity: planCity, days: planDays, tier: planTier,
+    includeMotorbike, guests: planGuests })!
 
   const destInfo = DESTINATIONS.find((d) => d.id === planDest) ?? DESTINATIONS[0]
 
@@ -192,17 +153,17 @@ export function ExploreToolsSection({
         <div
           role="tablist"
           aria-label="Công cụ khám phá vùng cao"
-          className="inline-flex self-start rounded-full border border-forest-900/12 bg-white p-1 shadow-xs"
+          className="inline-flex self-start rounded-xl border border-rule bg-surface p-1"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeTool === 'map'}
             onClick={() => onChangeTool('map')}
-            className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-bold transition-colors ${
+            className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-medium transition-colors ${
               activeTool === 'map'
-                ? 'bg-forest-800 text-white'
-                : 'text-ink-muted hover:text-forest-800'
+                ? 'bg-forest-800 font-semibold text-surface'
+                : 'text-ink-muted hover:text-ink'
             }`}
           >
             <Map className="h-4 w-4" aria-hidden="true" />
@@ -213,15 +174,15 @@ export function ExploreToolsSection({
             role="tab"
             aria-selected={activeTool === 'planner'}
             onClick={() => onChangeTool('planner')}
-            className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-bold transition-colors ${
+            className={`inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-medium transition-colors ${
               activeTool === 'planner'
-                ? 'bg-forest-800 text-white'
-                : 'text-ink-muted hover:text-forest-800'
+                ? 'bg-forest-800 font-semibold text-surface'
+                : 'text-ink-muted hover:text-ink'
             }`}
           >
             <Calculator className="h-4 w-4" aria-hidden="true" />
             <span>Tính chi phí &amp; Lịch trình</span>
-            <span className="tabular-nums rounded-full bg-sunset-500 px-1.5 py-0.5 text-[11px] font-bold text-white">
+            <span className="tabular-nums rounded-md bg-sunset-500 px-1.5 py-0.5 text-[11px] font-semibold text-white">
               {plannedSpotIds.length}
             </span>
           </button>
@@ -232,21 +193,21 @@ export function ExploreToolsSection({
       {activeTool === 'map' && (
         <div className="bm-scroll-reveal mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[1.35fr_1fr]">
           {/* Stylized Topographic Elevation SVG Map */}
-          <div className="relative overflow-hidden rounded-[26px] border border-forest-900/12 bg-gradient-to-br from-[#103224] via-[#15412f] to-[#0c261c] p-5 text-white shadow-[0_18px_46px_rgba(16,42,30,0.16)] sm:p-6">
+          <div className="relative overflow-hidden rounded-2xl bg-[#0f2e22] p-5 text-white sm:p-6">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Compass className="h-4 w-4 text-sunrise" aria-hidden="true" />
-                <span className="font-mono text-xs font-semibold tracking-wider text-forest-100 uppercase">
-                  TÂY BẮC · ĐỊA HÌNH SĂN MÂY 1.400M – 2.865M
+                <span className="text-xs font-medium text-white/85">
+                  Địa hình săn mây Tây Bắc · <span className="font-mono">1.400m – 2.865m</span>
                 </span>
               </div>
-              <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-sunrise">
+              <span className="text-xs text-sunrise">
                 Bấm từng ghim tọa độ
               </span>
             </div>
 
             {/* Interactive Map Stage */}
-            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-white/12 bg-[#0b2319]">
+            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-[#0f1613]">
               {/* Topographic Contour Lines & Highland Trails SVG */}
               <svg
                 viewBox="0 0 800 500"
@@ -265,12 +226,12 @@ export function ExploreToolsSection({
                   </radialGradient>
                 </defs>
 
-                <rect width="800" height="500" fill="#0b2319" />
+                <rect width="800" height="500" fill="#0f1613" />
                 <rect width="800" height="500" fill="url(#cloudSeaGlow1)" />
                 <rect width="800" height="500" fill="url(#cloudSeaGlow2)" />
 
                 {/* Topographic Elevation Contours */}
-                <g fill="none" stroke="#56a97d" strokeOpacity="0.22" strokeWidth="1.2">
+                <g fill="none" stroke="#859a8c" strokeOpacity="0.22" strokeWidth="1.1">
                   <path d="M-20,380 Q150,280 280,330 T580,290 T830,360" />
                   <path d="M-20,310 Q140,210 290,260 T570,215 T830,295" />
                   <path d="M-20,240 Q130,140 270,190 T560,145 T830,220" />
@@ -360,10 +321,10 @@ export function ExploreToolsSection({
             </div>
           </div>
 
-          {/* Right: 3D Tilt Selected Spot Inspector Card */}
-          <Tilt3D maxTilt={4.5} className="flex flex-col rounded-[26px]">
-            <div className="flex h-full flex-col overflow-hidden rounded-[26px] border border-forest-900/10 bg-white shadow-[0_12px_34px_rgba(16,42,30,0.08)]">
-            <div className="relative aspect-[16/10] w-full overflow-hidden bg-forest-900">
+          {/* Right: Selected Spot Inspector Card */}
+          <Tilt3D maxTilt={3} className="flex flex-col rounded-2xl">
+            <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-rule bg-surface">
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-parchment">
               <img
                 src={selectedSpot.image}
                 alt={selectedSpot.name}
@@ -373,10 +334,10 @@ export function ExploreToolsSection({
                 className="h-full w-full object-cover"
               />
               <div className="absolute top-3 left-3 flex items-center gap-2">
-                <span className="tabular-nums rounded-full border border-white/15 bg-forest-night px-3 py-1 font-mono text-xs font-bold text-white shadow-sm">
+                <span className="tabular-nums rounded-md bg-black/70 px-2.5 py-1 font-mono text-xs font-medium text-white">
                   {selectedSpot.altitude}
                 </span>
-                <span className="rounded-full bg-sunset-500 px-3 py-1 text-xs font-bold text-white">
+                <span className="rounded-md bg-sunset-500 px-2.5 py-1 text-xs font-medium text-white">
                   {selectedSpot.difficulty}
                 </span>
               </div>
@@ -384,8 +345,8 @@ export function ExploreToolsSection({
 
             <div className="flex flex-1 flex-col p-5">
               <div className="flex items-start justify-between gap-2">
-                <h3 className="text-xl font-extrabold text-ink">{selectedSpot.name}</h3>
-                <span className="tabular-nums inline-flex shrink-0 items-center gap-1 rounded-full bg-forest-50 px-2.5 py-1 text-xs font-extrabold text-forest-700">
+                <h3 className="text-xl font-bold text-ink">{selectedSpot.name}</h3>
+                <span className="tabular-nums inline-flex shrink-0 items-center gap-1 rounded-md bg-parchment px-2.5 py-1 text-xs font-semibold text-ink">
                   <CloudSun className="h-3.5 w-3.5 text-sunset-600" aria-hidden="true" />
                   Mây {selectedSpot.cloudScore}%
                 </span>
@@ -423,10 +384,10 @@ export function ExploreToolsSection({
                 <button
                   type="button"
                   onClick={() => toggleSpotInPlan(selectedSpot.id)}
-                  className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition-colors ${
+                  className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors ${
                     plannedSpotIds.includes(selectedSpot.id)
-                      ? 'bg-forest-100 text-forest-800 hover:bg-forest-200'
-                      : 'bg-forest-800 text-white hover:bg-forest-700'
+                      ? 'border border-rule bg-parchment text-ink hover:bg-forest-100'
+                      : 'bg-forest-800 text-surface hover:bg-forest-700'
                   }`}
                 >
                   {plannedSpotIds.includes(selectedSpot.id) ? (
@@ -445,7 +406,7 @@ export function ExploreToolsSection({
                 <button
                   type="button"
                   onClick={() => onChangeTool('planner')}
-                  className="bm-cta-sheen inline-flex min-h-[44px] items-center justify-center rounded-full bg-sunset-500 px-5 text-sm font-bold text-white transition-colors hover:bg-sunset-600"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-sunset-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-sunset-600"
                 >
                   Tính chi phí
                 </button>
@@ -460,8 +421,8 @@ export function ExploreToolsSection({
       {activeTool === 'planner' && (
         <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1.25fr]">
           {/* Left: Configuration Controls + Cost Breakdown */}
-          <div className="flex flex-col gap-4 rounded-[26px] border border-forest-900/10 bg-white p-5 shadow-[0_12px_34px_rgba(16,42,30,0.06)] sm:p-6">
-            <h3 className="text-lg font-extrabold text-ink">
+          <div className="flex flex-col gap-4 rounded-2xl border border-rule bg-surface p-5 sm:p-6">
+            <h3 className="text-xl font-bold text-ink">
               Tùy chỉnh chuyến đi của bạn
             </h3>
 
@@ -591,21 +552,21 @@ export function ExploreToolsSection({
             </label>
 
             {/* Live Cost Breakdown Box (Parchment Warmth) */}
-            <div className="rounded-2xl bg-parchment p-4 text-ink">
-              <div className="flex items-baseline justify-between gap-2 border-b border-forest-900/10 pb-3">
+            <div className="rounded-xl border border-rule bg-parchment p-4 text-ink">
+              <div className="flex items-baseline justify-between gap-2 border-b border-rule pb-3">
                 <div>
-                  <div className="text-xs font-bold tracking-wide text-ink-muted uppercase">
+                  <div className="text-xs font-medium text-ink-muted">
                     Dự toán mỗi người
                   </div>
-                  <div className="tabular-nums mt-0.5 text-3xl font-black text-forest-800">
+                  <div className="tabular-nums mt-0.5 text-3xl font-extrabold text-forest-800">
                     {formatVnd(budget.perPerson)}
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-xs font-semibold text-ink-muted">
+                  <div className="text-xs font-medium text-ink-muted">
                     Tổng nhóm {planGuests} người
                   </div>
-                  <div className="tabular-nums font-mono text-base font-extrabold text-sunset-600">
+                  <div className="tabular-nums font-mono text-base font-semibold text-sunset-600">
                     {formatVnd(budget.groupTotal)}
                   </div>
                 </div>
@@ -646,30 +607,29 @@ export function ExploreToolsSection({
                     days: planDays,
                     guests: planGuests,
                     pickupCity: planCity,
-                    styleLabel: budget.tierLabel,
-                    estimatedPerPerson: budget.perPerson,
-                    spots: CHECKIN_SPOTS.filter((s) => plannedSpotIds.includes(s.id)).map((s) => s.name),
+                    tier: planTier,
+                    includeMotorbike,
+                    spotIds: plannedSpotIds,
                   })
                 }
-                className="bm-cta-sheen mt-4 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-sunset-500 px-5 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-sunset-600"
+                className="mt-4 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-sunset-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-sunset-600"
               >
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
                 <span>Gửi yêu cầu đặt trọn lịch trình này</span>
               </button>
             </div>
           </div>
 
           {/* Right: Generated Day-by-Day Timed Itinerary */}
-          <div className="rounded-[26px] border border-forest-900/10 bg-white p-5 shadow-[0_12px_34px_rgba(16,42,30,0.06)] sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-forest-900/10 pb-4">
+          <div className="rounded-2xl border border-rule bg-surface p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-4">
               <div>
-                <div className="flex items-center gap-2 text-xs font-bold text-forest-700 uppercase">
+                <div className="flex items-center gap-2 text-xs font-medium text-ink-muted">
                   <Route className="h-4 w-4 text-sunset-600" aria-hidden="true" />
                   <span>
                     Lịch trình gợi ý {planDays}N{planDays - 1}Đ · {destInfo.name}
                   </span>
                 </div>
-                <h3 className="mt-1 text-xl font-extrabold text-ink">
+                <h3 className="mt-1 text-xl font-bold text-ink">
                   Khung giờ săn mây tối ưu theo thời tiết
                 </h3>
               </div>

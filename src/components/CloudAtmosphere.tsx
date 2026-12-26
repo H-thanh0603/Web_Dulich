@@ -174,13 +174,12 @@ function CloudCurtainRunner({
 
       {/* Center Highland Altitude Stamp */}
       <div className="bm-curtain-stamp-wrap pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center px-6 text-center">
-        <div className="inline-flex items-center gap-2 rounded-full border border-forest-900/12 bg-white/88 px-4 py-1.5 font-mono text-xs font-bold tracking-[0.24em] text-forest-800 uppercase shadow-xs backdrop-blur-sm">
-          <span className="h-2 w-2 rounded-full bg-sunset-500" />
-          <span>{altitudeM.toLocaleString('vi-VN')} M · BIỂN MÂY VÙNG CAO</span>
+        <div className="tabular-nums text-xs font-semibold tracking-[0.14em] text-forest-800 uppercase">
+          {altitudeM.toLocaleString('vi-VN')} m · Biển mây vùng cao
         </div>
-        <div className="mt-3 text-3xl font-black tracking-tight text-forest-900 drop-shadow-[0_2px_14px_rgba(255,255,255,0.9)] sm:text-5xl">
+        <div className="mt-2.5 text-3xl font-extrabold tracking-tight text-forest-900 sm:text-5xl">
           {tagline ?? 'Vén mây đón bình minh'}{' '}
-          <span className="text-sunset-600">{destinationName}</span>
+          <span className="text-sunset-500">{destinationName}</span>
         </div>
       </div>
 
@@ -188,7 +187,7 @@ function CloudCurtainRunner({
       <button
         type="button"
         onClick={() => setPhase('done')}
-        className={`bm-glass-light absolute right-5 bottom-5 z-30 rounded-full px-4 py-1.5 text-xs font-bold text-forest-900 transition-opacity duration-300 hover:bg-white ${
+        className={`bm-glass-light absolute right-5 bottom-5 z-30 rounded-full px-4 py-1.5 text-xs font-semibold text-forest-900 transition-opacity duration-300 hover:bg-forest-50 ${
           phase === 'parting' ? 'pointer-events-none opacity-0' : 'pointer-events-auto opacity-100'
         }`}
       >

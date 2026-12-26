@@ -1,28 +1,21 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import {
-  ChevronRight,
-  Cloud,
-  CloudSun,
-  MapPin,
-  Pause,
-  Play,
-  Sparkles,
-  Volume2,
-  VolumeX,
-} from 'lucide-react'
+import type { CSSProperties } from 'react'
+import { ArrowDownRight, ArrowUpRight, CloudSun, MapPin } from 'lucide-react'
 import type { DestinationId, DestinationInfo } from '../data/travelData'
-import { DriftingCloudsLayer } from './CloudAtmosphere'
 
 interface HeroSectionProps {
   destinations: DestinationInfo[]
   activeDestination: DestinationInfo
   onSelectDestination: (id: DestinationId) => void
   onOpenWeather: () => void
-  onReplayCurtain: () => void
-  curtainKey: number
-  cloudsPlaying: boolean
-  onToggleClouds: () => void
+  onOpenCloudMap: () => void
   lang: 'vi' | 'en'
+}
+
+const landscapes: Record<DestinationId, { title: string; accent: string; position: string }> = {
+  taxua: { title: 'Chạm vào', accent: 'biển mây.', position: '58% 48%' },
+  yty: { title: 'Về Y Tý,', accent: 'nghe mây qua hiên.', position: '55% 50%' },
+  mucangchai: { title: 'Qua mùa lúa,', accent: 'đón nắng trên đèo.', position: '53% 48%' },
+  hagiang: { title: 'Lên Hà Giang,', accent: 'theo đường qua núi.', position: '62% 49%' },
 }
 
 export function HeroSection({
@@ -30,335 +23,87 @@ export function HeroSection({
   activeDestination,
   onSelectDestination,
   onOpenWeather,
-  onReplayCurtain,
-  curtainKey,
-  cloudsPlaying,
-  onToggleClouds,
+  onOpenCloudMap,
   lang,
 }: HeroSectionProps) {
-  const [ambientOn, setAmbientOn] = useState(false)
-  const audioCtxRef = useRef<AudioContext | null>(null)
-  const gainRef = useRef<GainNode | null>(null)
-  const stageRef = useRef<HTMLElement>(null)
-
-  useEffect(() => {
-    return () => {
-      audioCtxRef.current?.close().catch(() => {})
-    }
-  }, [])
-
-  // 3D mouse-driven depth parallax (mutates CSS vars directly — zero React re-renders)
-  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (e.pointerType === 'touch') return
-    const el = stageRef.current
-    if (!el) return
-    const rect = el.getBoundingClientRect()
-    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2 // -1..1
-    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2 // -1..1
-    el.style.setProperty('--px', nx.toFixed(3))
-    el.style.setProperty('--py', ny.toFixed(3))
-  }
-
-  const handlePointerLeave = () => {
-    const el = stageRef.current
-    if (!el) return
-    el.style.setProperty('--px', '0')
-    el.style.setProperty('--py', '0')
-  }
-
-  const toggleAmbientSound = () => {
-    if (ambientOn) {
-      if (gainRef.current && audioCtxRef.current) {
-        gainRef.current.gain.exponentialRampToValueAtTime(
-          0.0001,
-          audioCtxRef.current.currentTime + 0.35,
-        )
-        setTimeout(() => {
-          audioCtxRef.current?.suspend().catch(() => {})
-        }, 380)
-      }
-      setAmbientOn(false)
-      return
-    }
-
-    try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-      if (!audioCtxRef.current) {
-        const ctx = new AudioCtx()
-        const bufferSize = ctx.sampleRate * 2
-        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate)
-        const data = buffer.getChannelData(0)
-        let b0 = 0
-        let b1 = 0
-        let b2 = 0
-        for (let i = 0; i < bufferSize; i++) {
-          const white = Math.random() * 2 - 1
-          b0 = 0.997 * b0 + white * 0.029
-          b1 = 0.985 * b1 + white * 0.032
-          b2 = 0.95 * b2 + white * 0.048
-          data[i] = (b0 + b1 + b2) * 0.16
-        }
-        const noise = ctx.createBufferSource()
-        noise.buffer = buffer
-        noise.loop = true
-
-        const filter = ctx.createBiquadFilter()
-        filter.type = 'lowpass'
-        filter.frequency.value = 420
-
-        const gain = ctx.createGain()
-        gain.gain.value = 0.001
-
-        noise.connect(filter)
-        filter.connect(gain)
-        gain.connect(ctx.destination)
-        noise.start()
-
-        audioCtxRef.current = ctx
-        gainRef.current = gain
-      }
-      audioCtxRef.current.resume().catch(() => {})
-      if (gainRef.current) {
-        gainRef.current.gain.exponentialRampToValueAtTime(
-          0.14,
-          audioCtxRef.current.currentTime + 0.6,
-        )
-      }
-      setAmbientOn(true)
-    } catch {
-      setAmbientOn(false)
-    }
-  }
+  const landscape = landscapes[activeDestination.id]
+  const summary = activeDestination.id === 'taxua'
+    ? 'Lên Tà Xùa bằng xe cabin đêm, thức dậy giữa biển mây và tự chọn những điểm dừng cho chuyến đi của mình.'
+    : activeDestination.heroSubtitle
 
   return (
-    <section
-      id="top"
-      ref={stageRef}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-      className="bm-hero-3d-stage bm-parallax-wrapper relative flex min-h-[700px] flex-col justify-center overflow-hidden bg-forest-night pt-[92px] pb-[136px] sm:h-[91vh] sm:max-h-[880px] sm:pt-[70px] sm:pb-[128px]"
-    >
-      {/* Layer 0: Full-bleed Mountain Vista with 3D mouse depth + CSS scroll parallax */}
-      <div
-        className="bm-parallax-scroll pointer-events-none absolute inset-0"
-        style={{ '--parallax-y': '90px' } as CSSProperties}
-      >
-        <div className="bm-hero-layer bm-hero-layer-bg h-full w-full">
-          <img
-            key={`img-${activeDestination.id}-${curtainKey}`}
-            src={activeDestination.heroImage}
-            alt={`Khung cảnh biển mây và núi non ${activeDestination.name}, ${activeDestination.province}`}
-            fetchPriority="high"
-            width={1600}
-            height={900}
-            className="bm-hero-bg-settle h-full w-full object-cover object-center"
-          />
-        </div>
-        {/* Deep alpine atmospheric scrims */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(10, 32, 23, 0.64) 0%, rgba(12, 34, 24, 0.44) 45%, rgba(14, 38, 27, 0.50) 75%, rgba(246, 248, 247, 0.96) 100%)',
-          }}
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(ellipse 70% 65% at 24% 48%, rgba(8, 26, 19, 0.68), transparent 76%)',
-          }}
-        />
+    <section id="top" className="bm-editorial-hero" aria-label="Khám phá vùng cao">
+      <div className="bm-editorial-scenes" aria-hidden="true">
+        {destinations.map((destination) => {
+          const active = destination.id === activeDestination.id
+          return (
+            <img
+              key={destination.id}
+              src={destination.id === 'taxua' ? '/images/taxua-dawn.webp' : destination.heroImage}
+              width={1536}
+              height={1024}
+              alt=""
+              loading={active ? 'eager' : 'lazy'}
+              fetchPriority={active ? 'high' : 'low'}
+              data-active={active}
+              data-destination={destination.id}
+              style={{ '--bm-landscape-position': landscapes[destination.id].position } as CSSProperties}
+            />
+          )
+        })}
       </div>
 
-      {/* Layer 1: Far slow atmospheric clouds behind copy */}
-      <div className="bm-hero-layer bm-hero-layer-far pointer-events-none absolute inset-0 z-[2]">
-        <DriftingCloudsLayer playing={cloudsPlaying} depthFilter="far" />
-      </div>
-
-      {/* Layer 2: Mid volumetric drifting cumulus clouds */}
-      <div className="bm-hero-layer bm-hero-layer-mid pointer-events-none absolute inset-0 z-[3]">
-        <DriftingCloudsLayer playing={cloudsPlaying} depthFilter="mid" />
-      </div>
-
-      {/* Layer 3: Interactive 3D Hero Typography & Controls (unmask synced to parting clouds) */}
-      <div
-        key={`copy-${curtainKey}`}
-        className="bm-hero-layer bm-hero-layer-copy relative z-10 mx-auto w-full max-w-[1240px] px-4 sm:px-6 lg:px-10"
-      >
-        {/* Top Row: Destination Switcher + Floating Live Cloud Weather Pill */}
-        <div
-          className="bm-hero-in mb-6 flex flex-col gap-3 sm:mb-7 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4"
-          style={{ '--d': '0.55s', '--dy': '14px' } as CSSProperties}
-        >
-          {/* Quick Destination Switcher Pills (Liquid Glass capsule) */}
-          <div
-            role="group"
-            aria-label="Chọn vùng cao muốn khám phá"
-            className="bm-glass-pill no-scrollbar inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full p-1"
-          >
-            {destinations.map((dest) => {
-              const active = dest.id === activeDestination.id
-              return (
-                <button
-                  key={dest.id}
-                  type="button"
-                  onClick={() => onSelectDestination(dest.id)}
-                  aria-pressed={active}
-                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                    active
-                      ? 'bg-white text-forest-900 shadow-sm'
-                      : 'text-white/90 hover:bg-white/15 hover:text-white'
-                  }`}
-                >
-                  <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{dest.name}</span>
-                </button>
-              )
-            })}
+      <div className="bm-editorial-hero-inner bm-editorial-width">
+        <div className="bm-editorial-main">
+          <div className="bm-editorial-copy" key={activeDestination.id}>
+            <p className="bm-editorial-location">
+              <MapPin size={15} aria-hidden="true" />
+              {activeDestination.name} <span aria-hidden="true">/</span> {activeDestination.province}
+            </p>
+            <h1 className="bm-editorial-title">
+              <span>{landscape.title}</span>
+              <em>{landscape.accent}</em>
+            </h1>
+            <p className="bm-editorial-summary">{summary}</p>
+            <div className="bm-editorial-actions">
+              <a href="#lich-trinh" className="bm-editorial-cta">
+                {lang === 'vi' ? 'Lên lịch chuyến đi' : 'Plan your trip'}
+                <ArrowDownRight size={18} aria-hidden="true" />
+              </a>
+              <button type="button" onClick={onOpenCloudMap} className="bm-editorial-cta bm-editorial-cta-ghost">
+                {lang === 'vi' ? 'Bản đồ mây' : 'Cloud map'}
+                <ArrowUpRight size={18} aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
-          {/* Signature Floating Liquid Glass Weather & Cloud-Hunting Forecast Widget */}
-          <button
-            type="button"
-            onClick={onOpenWeather}
-            data-playing={cloudsPlaying}
-            className="bm-glass-dark bm-liquid-sheen bm-float-pill group inline-flex items-center gap-3 rounded-full py-2 pr-3 pl-3.5 text-left text-white transition-colors hover:border-sunrise/60"
-          >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sunrise/20 text-sunrise">
-              <CloudSun className="h-5 w-5" aria-hidden="true" />
+          <button type="button" onClick={onOpenWeather} className="bm-editorial-weather">
+            <span className="bm-editorial-weather-icon"><CloudSun size={24} aria-hidden="true" /></span>
+            <span>
+              <span className="bm-editorial-weather-label">{lang === 'vi' ? 'Mô phỏng biển mây' : 'Cloud simulation'}</span>
+              <strong>{activeDestination.currentTemp}°C <span aria-hidden="true">·</span> {activeDestination.cloudIndex}% mây</strong>
             </span>
-            <span className="leading-tight">
-              <span className="flex items-center gap-2">
-                <span className="tabular-nums text-base font-extrabold">
-                  {activeDestination.currentTemp}°C
-                </span>
-                <span className="tabular-nums rounded-full bg-forest-500/80 px-2 py-0.5 text-[11px] font-bold text-white">
-                  Mây {activeDestination.cloudIndex}%
-                </span>
-              </span>
-              <span className="mt-0.5 block text-[11px] font-medium tracking-wide text-sunrise">
-                {lang === 'vi' ? 'DỰ BÁO BIỂN MÂY 7 NGÀY' : '7-DAY CLOUD FORECAST'}
-              </span>
-            </span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 text-white transition-transform group-hover:translate-x-0.5">
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </span>
+            <ArrowUpRight size={16} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Geo Coordinates Line */}
-        <div
-          className="bm-hero-in mb-3 flex flex-wrap items-center gap-3 text-[11px] font-bold tracking-[0.16em] text-white/90 uppercase"
-          style={{ '--d': '0.04s', '--dy': '10px' } as CSSProperties}
-        >
-          <span>{activeDestination.eyebrow}</span>
-          <span aria-hidden="true" className="hidden h-px w-12 bg-white/40 sm:inline-block" />
-          <span className="font-mono font-medium tracking-[0.14em] text-white/80">
-            {activeDestination.coords}
-          </span>
-        </div>
-
-        {/* Monumental Two-Tone Upright Display Headline with Masked 3D Line Unmask */}
-        <h1 className="max-w-4xl text-[clamp(2.4rem,5.7vw,4.6rem)] leading-[1.06] font-extrabold tracking-[-0.025em] text-white drop-shadow-[0_6px_28px_rgba(6,20,14,0.72)]">
-          <span className="-mb-[0.08em] block overflow-hidden pb-[0.08em]">
-            <span
-              className="bm-hero-line block origin-[0_100%]"
-              style={{ '--d': '0.06s' } as CSSProperties}
+        <div className="bm-editorial-destinations" role="group" aria-label="Chọn điểm đến">
+          {destinations.map((destination) => (
+            <button
+              key={destination.id}
+              type="button"
+              className="bm-editorial-destination"
+              aria-pressed={destination.id === activeDestination.id}
+              onClick={() => onSelectDestination(destination.id)}
             >
-              {activeDestination.heroTitleLine1}
-            </span>
-          </span>
-          <span className="-mb-[0.08em] block overflow-hidden pb-[0.08em]">
-            <span
-              className="bm-hero-line block origin-[0_100%] text-sunrise"
-              style={{ '--d': '0.12s' } as CSSProperties}
-            >
-              {activeDestination.heroTitleLine2}
-            </span>
-          </span>
-        </h1>
-
-        {/* Concise Subcopy */}
-        <p
-          className="bm-hero-in mt-4 max-w-2xl text-base leading-relaxed font-medium text-white/92 sm:text-lg"
-          style={{ '--d': '0.16s', '--dy': '10px' } as CSSProperties}
-        >
-          {activeDestination.heroSubtitle}
-        </p>
-
-        {/* Bottom Season Badge, Highlights & Atmospheric Controls Row (always above search dock!) */}
-        <div
-          className="bm-hero-in mt-6 flex flex-wrap items-center justify-between gap-4"
-          style={{ '--d': '0.2s', '--dy': '10px' } as CSSProperties}
-        >
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-semibold text-white/92 sm:text-sm">
-            <span className="inline-flex items-center rounded-full border border-white/40 bg-forest-night/45 px-3.5 py-1 text-[11px] font-bold tracking-[0.12em] text-white uppercase backdrop-blur-sm">
-              {activeDestination.seasonBadge}
-            </span>
-            {activeDestination.highlights.map((item) => (
-              <span key={item} className="inline-flex items-center gap-2">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-sunrise" />
-                <span>{item}</span>
+              <img src={destination.heroImage} alt="" width={64} height={48} />
+              <span>
+                <strong>{destination.name}</strong>
+                <span>{destination.province}</span>
               </span>
-            ))}
-          </div>
-
-          {/* Atmospheric Liquid Glass Controls */}
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleAmbientSound}
-              aria-pressed={ambientOn}
-              title={ambientOn ? 'Tắt tiếng gió núi' : 'Bật tiếng gió núi thư giãn'}
-              aria-label={ambientOn ? 'Tắt âm thanh gió núi' : 'Bật âm thanh gió núi'}
-              className="bm-glass-pill bm-spring-btn inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-white"
-            >
-              {ambientOn ? (
-                <Volume2 className="h-3.5 w-3.5 text-sunrise" aria-hidden="true" />
-              ) : (
-                <VolumeX className="h-3.5 w-3.5 text-white/85" aria-hidden="true" />
-              )}
-              <span>Gió núi</span>
             </button>
-
-            <button
-              type="button"
-              onClick={onToggleClouds}
-              aria-label={cloudsPlaying ? 'Tạm dừng mây trôi' : 'Tiếp tục mây trôi'}
-              className="bm-glass-pill bm-spring-btn inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-white"
-            >
-              {cloudsPlaying ? (
-                <>
-                  <Pause className="h-3.5 w-3.5 text-sunrise" aria-hidden="true" />
-                  <span>Dừng mây</span>
-                </>
-              ) : (
-                <>
-                  <Play className="h-3.5 w-3.5 text-sunrise" aria-hidden="true" />
-                  <span>Thả mây</span>
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={onReplayCurtain}
-              className="bm-glass-dark bm-spring-btn inline-flex h-8 items-center gap-1.5 rounded-full border-sunrise/45 px-3 text-xs font-bold text-sunrise"
-            >
-              <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
-              <Sparkles className="h-3 w-3" aria-hidden="true" />
-              <span>Vén mây lại</span>
-            </button>
-          </div>
+          ))}
         </div>
-      </div>
-
-      {/* Layer 4: Near foreground translucent clouds drifting in front of lower valley */}
-      <div className="bm-hero-layer bm-hero-layer-near pointer-events-none absolute inset-0 z-[12]">
-        <DriftingCloudsLayer playing={cloudsPlaying} depthFilter="near" />
       </div>
     </section>
   )

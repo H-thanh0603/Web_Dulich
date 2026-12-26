@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react'
-import { Bus, Clock, MapPin, Pause, Phone, Play, Sparkles } from 'lucide-react'
+import { Bus, Clock, MapPin, Pause, Phone, Play } from 'lucide-react'
 import {
   PICKUP_FARES,
   type DestinationInfo,
@@ -40,7 +40,7 @@ export function NightCabinShowcase({
       id="cabin"
       className="mx-auto max-w-[1240px] px-4 pt-12 sm:px-6 sm:pt-16 lg:px-10"
     >
-      <div className="bm-scroll-reveal relative overflow-hidden rounded-[28px] bg-gradient-to-b from-[#0b231a] via-[#0d281e] to-[#081b14] p-5 text-white shadow-[0_24px_64px_rgba(10,32,23,0.2)] sm:p-8 lg:p-10">
+      <div className="bm-scroll-reveal relative overflow-hidden rounded-[26px] bg-[#0f2e22] p-5 text-white shadow-[0_20px_54px_rgba(15,46,34,0.18)] sm:p-8 lg:p-10">
         {/* Subtle Twinkling Starry Night Sky & Floating Crescent Moon Decor */}
         <svg
           aria-hidden="true"
@@ -74,10 +74,7 @@ export function NightCabinShowcase({
         {/* Top Header */}
         <div className="relative z-10 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
           <div>
-            <p className="text-[11px] font-bold tracking-[0.18em] text-sunrise uppercase">
-              XE CABIN GIƯỜNG NẰM · KHỨ HỒI
-            </p>
-            <h2 className="mt-1.5 text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+            <h2 className="text-3xl font-extrabold tracking-[-0.025em] text-white sm:text-5xl">
               Cabin {destination.name}
             </h2>
             <p className="mt-2 max-w-xl text-sm text-forest-200/90 sm:text-base">
@@ -86,8 +83,8 @@ export function NightCabinShowcase({
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <div className="rounded-2xl border border-white/12 bg-white/6 px-4 py-3 backdrop-blur-sm">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-forest-200">
+            <div className="rounded-xl border border-white/12 bg-white/6 px-4 py-2.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-forest-200/85">
                 <Clock className="h-3.5 w-3.5 text-sunrise" aria-hidden="true" />
                 <span>Xuất phát từ {selectedFare.city}</span>
               </div>
@@ -96,8 +93,8 @@ export function NightCabinShowcase({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-white/12 bg-white/6 px-4 py-3 backdrop-blur-sm">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-forest-200">
+            <div className="rounded-xl border border-white/12 bg-white/6 px-4 py-2.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-forest-200/85">
                 <MapPin className="h-3.5 w-3.5 text-sunrise" aria-hidden="true" />
                 <span>Điểm đón chính</span>
               </div>
@@ -147,7 +144,7 @@ export function NightCabinShowcase({
                           <span>{fare.city}</span>
                         </span>
                         <span
-                          className={`tabular-nums font-mono text-sm font-extrabold ${
+                          className={`tabular-nums text-sm font-bold ${
                             isSelected ? 'text-sunset-600' : 'text-ink'
                           }`}
                         >
@@ -165,34 +162,33 @@ export function NightCabinShowcase({
             </p>
           </div>
 
-          {/* Right: 3D Tilt Sunset Orange Hero Combo Card + Two Frosted Mini Tiles */}
+          {/* Right: Solid Sunset Combo Card + Two Quiet Tiles */}
           <div className="flex flex-col gap-3.5">
-            <Tilt3D maxTilt={6} className="flex flex-1 flex-col rounded-[22px]">
-              <div className="flex h-full flex-1 flex-col justify-between rounded-[22px] bg-gradient-to-br from-sunset-500 to-sunset-600 p-6 text-white shadow-[0_16px_38px_rgba(234,88,12,0.38)]">
+            <Tilt3D maxTilt={2} className="flex flex-1 flex-col rounded-[22px]">
+              <div className="flex h-full flex-1 flex-col justify-between rounded-[22px] bg-sunset-500 p-6 text-white">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold tracking-wider text-white uppercase">
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>TRỌN GÓI 2 NGÀY 1 ĐÊM</span>
+                  <span className="inline-block rounded-full bg-white/18 px-3 py-1 text-[11px] font-bold tracking-wide text-white uppercase">
+                    Trọn gói 2 ngày 1 đêm
                   </span>
-                  <h3 className="mt-3 text-lg font-extrabold leading-snug text-white sm:text-xl">
+                  <h3 className="mt-3 text-lg leading-snug font-bold text-white sm:text-xl">
                     Xe cabin + Homestay view kính {destination.name}
                   </h3>
                 </div>
 
                 <div className="mt-6">
-                  <div className="tabular-nums text-5xl font-black tracking-tight text-white sm:text-[54px]">
+                  <div className="tabular-nums text-5xl font-extrabold tracking-[-0.03em] text-white sm:text-[54px]">
                     {selectedFare.comboBaseK}k
                   </div>
-                  <p className="mt-1 text-sm font-medium text-sunset-50">
-                    Giá từ {selectedFare.city}, gồm vé xe khứ hồi & phòng view mây
+                  <p className="mt-1 text-sm text-white/90">
+                    Giá từ {selectedFare.city}, gồm vé xe khứ hồi &amp; phòng view mây
                   </p>
 
                   <button
                     type="button"
                     onClick={() => onBookCombo(selectedFare)}
-                    className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-full bg-white px-6 text-sm font-extrabold text-sunset-700 shadow-sm transition-colors hover:bg-sunset-50"
+                    className="mt-5 inline-flex min-h-[42px] items-center justify-center rounded-full bg-white px-6 text-sm font-bold text-sunset-600 transition-colors hover:bg-sunset-50"
                   >
-                    Đặt combo này
+                    Đặt combo
                   </button>
                 </div>
               </div>
@@ -224,14 +220,14 @@ export function NightCabinShowcase({
           </div>
         </div>
 
-        {/* Bottom Interactive Night Route Timeline ("Ngủ một giấc, mở mắt là tới mây") */}
-        <div className="relative z-10 mt-6 rounded-[22px] border border-white/10 bg-[#061811]/85 p-5 sm:p-6">
+        {/* Bottom Flat Horizontal Night Route Timeline */}
+        <div className="relative z-10 mt-6 rounded-[22px] border border-white/10 bg-[#0b2319] p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-xl font-extrabold tracking-tight text-white sm:text-2xl">
                 Ngủ một giấc, mở mắt là tới mây.
               </h3>
-              <p className="mt-0.5 text-xs font-medium text-forest-200 sm:text-sm">
+              <p className="mt-0.5 text-xs text-forest-200/85 sm:text-sm">
                 {direction === 'outbound'
                   ? `Chiều đi · Hà Nội → ${destination.name} · ${destination.travelHours}`
                   : `Chiều về · ${destination.name} → Hà Nội · ${destination.travelHours}`}
@@ -239,12 +235,11 @@ export function NightCabinShowcase({
             </div>
 
             <div className="flex items-center gap-2">
-              {/* WCAG 2.2.2 Pause/Play control for animated route indicator */}
               <button
                 type="button"
                 onClick={() => setBusPlaying((v) => !v)}
                 aria-label={busPlaying ? 'Tạm dừng chuyển động xe chạy' : 'Tiếp tục chuyển động xe chạy'}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 bg-white/8 px-3 text-xs font-semibold text-forest-100 transition-colors hover:bg-white/15"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 bg-white/6 px-3 text-xs font-medium text-forest-100 transition-colors hover:bg-white/12"
               >
                 {busPlaying ? (
                   <>
@@ -295,92 +290,82 @@ export function NightCabinShowcase({
             </div>
           </div>
 
-          {/* 4 Interactive Waypoints */}
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Flat 4-Waypoint Horizontal Rail (no boxed cards) */}
+          <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-4">
             {stops.map((stop, idx) => {
               const isSelected = activeStopIdx === idx
-              const isEndpoint = idx === 0 || idx === stops.length - 1
+              const isLast = idx === stops.length - 1
               return (
                 <button
                   key={`${direction}-${stop.time}-${stop.title}`}
                   type="button"
                   onClick={() => setActiveStopIdx(idx)}
-                  className={`group rounded-2xl border p-3.5 text-left transition-colors ${
-                    isSelected
-                      ? 'border-sunrise/50 bg-white/10'
-                      : 'border-white/8 bg-white/3 hover:border-white/20 hover:bg-white/6'
-                  }`}
+                  aria-pressed={isSelected}
+                  className="group text-left focus-visible:outline-offset-4"
                 >
-                  <div className="mb-2 flex items-center gap-2">
+                  <div className="mb-3 flex items-center">
                     <span
                       aria-hidden="true"
-                      className={`h-3 w-3 rounded-full border-2 ${
+                      className={`h-3 w-3 shrink-0 rounded-full border-2 transition-colors ${
                         isSelected
-                          ? 'bm-beacon-dot border-sunrise bg-sunset-500'
-                          : isEndpoint
+                          ? 'border-sunrise bg-sunrise'
+                          : isLast
                             ? 'border-sunrise bg-transparent'
-                            : 'border-forest-300/70 bg-transparent'
+                            : 'border-white/55 bg-transparent group-hover:border-white'
                       }`}
                     />
-                    <span
-                      aria-hidden="true"
-                      className="h-px flex-1 bg-gradient-to-r from-white/25 to-transparent"
-                    />
+                    {!isLast && (
+                      <span
+                        aria-hidden="true"
+                        className="ml-2 hidden h-px flex-1 bg-white/25 lg:block"
+                      />
+                    )}
                   </div>
                   <div
-                    className={`tabular-nums font-mono text-2xl font-extrabold sm:text-[26px] ${
-                      idx === stops.length - 1 ? 'text-sunrise' : 'text-white'
+                    className={`tabular-nums text-2xl font-extrabold tracking-tight sm:text-[28px] ${
+                      isLast || isSelected ? 'text-sunrise' : 'text-white'
                     }`}
                   >
                     {stop.time}
                   </div>
                   <div className="mt-0.5 text-sm font-bold text-white">{stop.title}</div>
-                  <div className="text-xs text-forest-200/80">{stop.detail}</div>
+                  <div className="text-xs text-forest-200/75">{stop.detail}</div>
                 </button>
               )
             })}
           </div>
 
-          {/* Selected Waypoint Detail Note */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-xs text-forest-100">
-            <span>
-              <strong className="text-sunrise">{stops[activeStopIdx]?.time} · {stops[activeStopIdx]?.title}:</strong>{' '}
-              {stops[activeStopIdx]?.note}
-            </span>
-          </div>
+          {/* Active Waypoint Note */}
+          <p className="mt-4 text-xs text-forest-100/85">
+            <strong className="text-sunrise">
+              {stops[activeStopIdx]?.time} · {stops[activeStopIdx]?.title}:
+            </strong>{' '}
+            {stops[activeStopIdx]?.note}
+          </p>
 
-          {/* Animated Dashed Highway & Cabin Bus with glowing headlight cone */}
-          <div className="relative mt-5 overflow-hidden pt-2 pb-1">
+          {/* Animated Dashed Highway & Cabin Bus */}
+          <div className="relative mt-4 overflow-hidden pt-1 pb-1">
             <div className="bm-bus-track-runner w-full" data-playing={busPlaying}>
-              <div className="relative inline-flex items-center gap-1.5 rounded-lg bg-sunset-500 px-2.5 py-1 text-[11px] font-extrabold text-white shadow-[0_0_22px_rgba(249,115,22,0.65)]">
+              <div className="relative inline-flex items-center gap-1.5 rounded-md bg-sunset-500 px-2.5 py-1 text-[11px] font-bold text-white">
                 <Bus className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>CABIN</span>
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-full h-5 w-16 -translate-y-1/2"
-                  style={{
-                    background:
-                      'linear-gradient(90deg, rgba(253, 224, 71, 0.55), rgba(253, 224, 71, 0))',
-                    clipPath: 'polygon(0 28%, 100% 0, 100% 100%, 0 72%)',
-                  }}
-                />
+                <span>Cabin</span>
               </div>
             </div>
             <div
               aria-hidden="true"
-              className="mt-1.5 border-t-2 border-dashed border-forest-300/35"
+              className="mt-1.5 border-t border-dashed border-white/25"
             />
           </div>
 
           {/* Bottom Trust Strip */}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-            <span className="text-[11px] font-bold tracking-[0.18em] text-sunrise uppercase">
-              AN TOÀN · TIỆN LỢI · ĐÚNG GIỜ
+            <span className="text-xs font-bold tracking-[0.14em] text-sunrise uppercase">
+              An toàn · Tiện lợi · Đúng giờ
             </span>
             <div className="flex flex-wrap items-center gap-2.5">
               <a
                 href="tel:0357452952"
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-white px-4 text-xs font-extrabold text-forest-900 transition-colors hover:bg-forest-50"
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-white px-4 text-xs font-bold text-forest-900 transition-colors hover:bg-forest-50"
               >
                 <Phone className="h-3.5 w-3.5 text-forest-700" aria-hidden="true" />
                 <span className="tabular-nums">Gọi 0357 452 952</span>
@@ -388,7 +373,7 @@ export function NightCabinShowcase({
               <button
                 type="button"
                 onClick={() => onBookCombo(selectedFare)}
-                className="bm-cta-sheen inline-flex min-h-[42px] items-center gap-2 rounded-full bg-sunset-500 px-5 text-xs font-extrabold text-white transition-colors hover:bg-sunset-600"
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-sunset-500 px-5 text-xs font-bold text-white transition-colors hover:bg-sunset-600"
               >
                 <span>Giữ chỗ cabin ngay</span>
               </button>

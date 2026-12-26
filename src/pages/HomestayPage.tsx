@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Flame, Heart, MapPin, Moon, Sparkles, Star, Sun, Sunrise, Sunset } from 'lucide-react'
+import { Flame, Heart, MapPin, Moon, Sun, Sunrise, Sunset } from 'lucide-react'
 import {
   DESTINATIONS,
   formatVnd,
@@ -10,6 +10,8 @@ import { Tilt3D } from '../components/Tilt3D'
 
 interface HomestayPageProps {
   listings: TravelListing[]
+  availability: Record<string, number> | null
+  initialRegion: DestinationId | null
   savedIds: string[]
   onToggleSave: (id: string) => void
   onSelectListing: (listing: TravelListing) => void
@@ -70,13 +72,15 @@ const AMENITY_FILTERS = ['Tất cả', 'View biển mây', 'Đệm sưởi', 'B�
 
 export function HomestayPage({
   listings,
+  availability,
+  initialRegion,
   savedIds,
   onToggleSave,
   onSelectListing,
 }: HomestayPageProps) {
   const [timeOfDay, setTimeOfDay] = useState<LightMood>('dawn')
   const [frameIdx, setFrameIdx] = useState(0)
-  const [regionFilter, setRegionFilter] = useState<'all' | DestinationId>('all')
+  const [regionFilter, setRegionFilter] = useState<'all' | DestinationId>(initialRegion ?? 'all')
   const [amenityFilter, setAmenityFilter] = useState('Tất cả')
 
   const activeMood = TIME_MOODS.find((m) => m.id === timeOfDay) ?? TIME_MOODS[0]
@@ -97,38 +101,24 @@ export function HomestayPage({
   }, [listings, regionFilter, amenityFilter])
 
   return (
-    <div className="min-h-dvh bg-[#f7f2ea] pb-20 text-[#221d18]">
-      {/* Warm Cedar Linen & Liquid Glass Architectural Hero */}
-      <section className="relative overflow-hidden border-b border-[#8c5a3c]/15 bg-gradient-to-b from-[#ede2d1] via-[#f7f2ea] to-[#f7f2ea] pt-[100px] pb-12">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(ellipse 55% 45% at 78% 28%, rgba(194, 84, 35, 0.10), transparent 65%)',
-          }}
-        />
-
+    <div className="min-h-dvh bg-cloud pb-20 text-ink">
+      {/* Crisp Airy Architectural Hero */}
+      <section className="relative overflow-hidden border-b border-rule bg-white pt-[96px] pb-12">
         <div className="relative z-10 mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-10">
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[0.95fr_1.2fr]">
             {/* Left Editorial Architecture Intro */}
             <div>
-              <span className="bm-glass-warm inline-flex items-center gap-2 rounded-full px-3.5 py-1 font-mono text-[11px] font-bold tracking-[0.16em] text-[#9e471c] uppercase">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>KIẾN TRÚC GỖ · KÍNH TRÀN VIỀN 180°</span>
-              </span>
-
-              <h1 className="mt-4 text-3xl leading-[1.08] font-extrabold tracking-tight text-[#1e2d24] sm:text-5xl">
-                Mở rèm là chạm <span className="text-[#c25423]">biển mây trước hiên.</span>
+              <h1 className="text-3xl leading-[1.08] font-extrabold tracking-tight text-ink sm:text-5xl">
+                Mở rèm là chạm <span className="text-sunset-500">biển mây trước hiên.</span>
               </h1>
 
-              <p className="mt-4 text-sm leading-relaxed text-[#574d43] sm:text-base">
+              <p className="mt-4 text-sm leading-relaxed text-ink-muted sm:text-base">
                 Mỗi căn homestay và retreat đối tác đều được chọn lọc theo hướng đón mây Đông Nam, kính 2 lớp kín gió, đệm sưởi nhiệt và không gian gỗ mộc bản địa.
               </p>
 
               {/* Time-of-Day Photographic Mood Switcher */}
               <div className="mt-6">
-                <div className="mb-2 text-xs font-bold tracking-wider text-[#6e5c4c] uppercase">
+                <div className="mb-2 text-xs font-semibold text-ink-muted">
                   Xem sắc nắng vùng cao theo 4 khung giờ
                 </div>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -148,20 +138,20 @@ export function HomestayPage({
                         type="button"
                         onClick={() => setTimeOfDay(mood.id)}
                         aria-pressed={active}
-                        className={`bm-spring-btn flex flex-col items-start rounded-2xl border p-3 text-left transition-colors ${
+                        className={`flex flex-col items-start rounded-xl border p-3 text-left transition-colors ${
                           active
-                            ? 'border-[#1f4030] bg-[#1f4030] text-white shadow-sm'
-                            : 'bm-glass-warm text-[#26201a] hover:bg-white'
+                            ? 'border-forest-800 bg-forest-800 text-surface'
+                            : 'border-rule bg-surface text-ink hover:bg-parchment'
                         }`}
                       >
                         <Icon
-                          className={`h-4 w-4 ${active ? 'text-[#f8c663]' : 'text-[#c25423]'}`}
+                          className={`h-4 w-4 ${active ? 'text-sunrise' : 'text-sunset-600'}`}
                           aria-hidden="true"
                         />
-                        <span className="mt-1.5 text-xs font-extrabold">{mood.label}</span>
+                        <span className="mt-1.5 text-xs font-semibold">{mood.label}</span>
                         <span
                           className={`tabular-nums font-mono text-[11px] ${
-                            active ? 'text-forest-200' : 'text-[#756657]'
+                            active ? 'text-white/75' : 'text-ink-muted'
                           }`}
                         >
                           {mood.hour}
@@ -170,16 +160,16 @@ export function HomestayPage({
                     )
                   })}
                 </div>
-                <p className="bm-glass-warm mt-3 rounded-2xl px-4 py-3 text-xs leading-relaxed text-[#4f4338]">
-                  <strong className="text-[#9e471c]">{activeMood.label} ({activeMood.hour}):</strong>{' '}
+                <p className="mt-3 rounded-xl border border-rule bg-surface px-4 py-3 text-xs leading-relaxed text-ink-muted">
+                  <strong className="font-semibold text-ink">{activeMood.label} ({activeMood.hour}):</strong>{' '}
                   {activeMood.note}
                 </p>
               </div>
             </div>
 
-            {/* Right: Cinematic Architectural Photo Gallery + Floating Liquid Glass HUD */}
+            {/* Right: Architectural Photo Gallery */}
             <div className="flex flex-col gap-3">
-              <div className="relative aspect-[16/11] w-full overflow-hidden rounded-[28px] border border-white/80 bg-[#231d17] shadow-[0_24px_60px_rgba(48,34,20,0.18)]">
+              <div className="relative aspect-[16/11] w-full overflow-hidden rounded-2xl border border-rule bg-forest-night">
                 <img
                   src={activeFrame.image}
                   alt={activeFrame.caption}
@@ -194,25 +184,25 @@ export function HomestayPage({
                   className="pointer-events-none absolute inset-0 transition-all duration-500"
                 />
 
-                {/* Top Liquid Glass Caption Pill */}
-                <div className="bm-glass-dark absolute top-4 left-4 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold text-white">
-                  <span className="h-2 w-2 rounded-full bg-sunrise" />
+                {/* Top Caption */}
+                <div className="absolute top-4 left-4 inline-flex items-center gap-2 rounded-lg bg-black/65 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-xs">
+                  <span className="h-1.5 w-1.5 rounded-full bg-sunrise" />
                   <span>{activeFrame.caption}</span>
                 </div>
 
-                {/* Bottom Floating Liquid Glass Architectural Spec Bar */}
-                <div className="bm-glass-dark bm-liquid-sheen absolute inset-x-4 bottom-4 grid grid-cols-3 divide-x divide-white/15 rounded-2xl text-center text-xs text-white">
+                {/* Bottom Architectural Spec Bar */}
+                <div className="bm-glass-dark absolute inset-x-4 bottom-4 grid grid-cols-3 divide-x divide-white/12 rounded-xl text-center text-xs text-white">
                   <div className="p-3">
-                    <div className="text-[11px] text-forest-200/85">Giữ ấm mùa đông</div>
-                    <div className="mt-0.5 font-extrabold">Đệm sưởi + Kính 2 lớp</div>
+                    <div className="text-[11px] text-white/70">Giữ ấm mùa đông</div>
+                    <div className="mt-0.5 font-semibold">Đệm sưởi + Kính 2 lớp</div>
                   </div>
                   <div className="p-3">
-                    <div className="text-[11px] text-forest-200/85">Hướng ban công</div>
-                    <div className="mt-0.5 font-extrabold text-sunrise">Đông Nam đón mây</div>
+                    <div className="text-[11px] text-white/70">Hướng ban công</div>
+                    <div className="mt-0.5 font-semibold text-sunrise">Đông Nam đón mây</div>
                   </div>
                   <div className="p-3">
-                    <div className="text-[11px] text-forest-200/85">Đặc quyền phòng</div>
-                    <div className="mt-0.5 font-extrabold">Bồn gỗ &amp; Trà cổ thụ</div>
+                    <div className="text-[11px] text-white/70">Đặc quyền phòng</div>
+                    <div className="mt-0.5 font-semibold">Bồn gỗ &amp; Trà cổ thụ</div>
                   </div>
                 </div>
               </div>
@@ -227,10 +217,10 @@ export function HomestayPage({
                       type="button"
                       onClick={() => setFrameIdx(idx)}
                       aria-pressed={active}
-                      className={`group relative aspect-[16/10] overflow-hidden rounded-2xl border-2 transition-all ${
+                      className={`group relative aspect-[16/10] overflow-hidden rounded-xl border-2 transition-all ${
                         active
-                          ? 'border-[#c25423] shadow-md'
-                          : 'border-white/80 opacity-80 hover:opacity-100'
+                          ? 'border-sunset-500'
+                          : 'border-transparent opacity-75 hover:opacity-100'
                       }`}
                     >
                       <img
@@ -252,12 +242,12 @@ export function HomestayPage({
 
       {/* Curated Architectural Stays Catalogue */}
       <section className="mx-auto max-w-[1240px] px-4 pt-12 sm:px-6 lg:px-10">
-        <div className="flex flex-col justify-between gap-4 border-b border-[#8c5a3c]/15 pb-5 lg:flex-row lg:items-end">
+        <div className="flex flex-col justify-between gap-4 border-b border-rule pb-5 lg:flex-row lg:items-end">
           <div>
-            <h2 className="text-2xl font-extrabold tracking-tight text-[#1e2d24] sm:text-3xl">
+            <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
               Bộ sưu tập Homestay &amp; Retreat vùng cao
             </h2>
-            <p className="mt-1 text-sm text-[#5f5246]">
+            <p className="mt-1 text-sm text-ink-muted">
               Lọc theo vùng cao hoặc tiện nghi sưởi ấm, bồn tắm lộ thiên, view biển mây trực diện.
             </p>
           </div>
@@ -271,10 +261,10 @@ export function HomestayPage({
                   type="button"
                   onClick={() => setAmenityFilter(tag)}
                   aria-pressed={active}
-                  className={`bm-spring-btn min-h-[38px] rounded-full px-3.5 text-xs font-bold transition-colors ${
+                  className={`min-h-[38px] rounded-lg px-3.5 text-xs font-medium transition-colors ${
                     active
-                      ? 'bg-[#c25423] text-white'
-                      : 'border border-[#8c5a3c]/20 bg-white text-[#352b22] hover:bg-[#fff5ec]'
+                      ? 'bg-sunset-500 font-semibold text-white'
+                      : 'border border-rule bg-surface text-ink hover:bg-parchment'
                   }`}
                 >
                   {tag}
@@ -285,15 +275,15 @@ export function HomestayPage({
         </div>
 
         {/* Region Quick Strip */}
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setRegionFilter('all')}
             aria-pressed={regionFilter === 'all'}
-            className={`bm-spring-btn rounded-full px-3.5 py-1.5 text-xs font-bold ${
+            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
               regionFilter === 'all'
-                ? 'bg-[#1f4030] text-white'
-                : 'bg-white/80 text-[#574a3e] hover:bg-white'
+                ? 'bg-forest-800 font-semibold text-surface'
+                : 'text-ink-muted hover:bg-surface hover:text-ink'
             }`}
           >
             Tất cả vùng
@@ -304,10 +294,10 @@ export function HomestayPage({
               type="button"
               onClick={() => setRegionFilter(d.id)}
               aria-pressed={regionFilter === d.id}
-              className={`bm-spring-btn rounded-full px-3.5 py-1.5 text-xs font-bold ${
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                 regionFilter === d.id
-                  ? 'bg-[#1f4030] text-white'
-                  : 'bg-white/80 text-[#574a3e] hover:bg-white'
+                  ? 'bg-forest-800 font-semibold text-surface'
+                  : 'text-ink-muted hover:bg-surface hover:text-ink'
               }`}
             >
               {d.name} · {d.province}
@@ -320,9 +310,9 @@ export function HomestayPage({
           {stays.map((stay) => {
             const isSaved = savedIds.includes(stay.id)
             return (
-              <Tilt3D key={stay.id} maxTilt={4} className="rounded-[26px]">
-                <article className="group grid h-full grid-cols-1 overflow-hidden rounded-[26px] border border-[#8c5a3c]/16 bg-white shadow-[0_10px_30px_rgba(48,34,20,0.06)] sm:grid-cols-[1.05fr_1fr]">
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#e7dfd3] sm:aspect-auto sm:h-full">
+              <Tilt3D key={stay.id} maxTilt={3} className="rounded-2xl">
+                <article className="group grid h-full grid-cols-1 overflow-hidden rounded-2xl border border-rule bg-surface sm:grid-cols-[1.05fr_1fr]">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-parchment sm:aspect-auto sm:h-full">
                     <img
                       src={stay.image}
                       alt={stay.title}
@@ -331,7 +321,7 @@ export function HomestayPage({
                       height={480}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                     />
-                    <span className="bm-glass-dark absolute top-3 left-3 rounded-full px-3 py-1 text-[11px] font-bold text-white">
+                    <span className="absolute top-3 left-3 rounded-md bg-black/70 px-2.5 py-1 text-[11px] font-medium text-white">
                       {stay.categoryLabel}
                     </span>
                     <button
@@ -339,10 +329,10 @@ export function HomestayPage({
                       onClick={() => onToggleSave(stay.id)}
                       aria-pressed={isSaved}
                       aria-label={isSaved ? `Bỏ lưu ${stay.title}` : `Lưu ${stay.title}`}
-                      className="bm-spring-pop absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#221d18] shadow-xs"
+                      className="bm-spring-pop absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-lg bg-surface/92 text-ink shadow-xs"
                     >
                       <Heart
-                        className={`h-4 w-4 ${isSaved ? 'fill-[#c25423] text-[#c25423]' : ''}`}
+                        className={`h-4 w-4 ${isSaved ? 'fill-sunset-500 text-sunset-500' : ''}`}
                         aria-hidden="true"
                       />
                     </button>
@@ -350,21 +340,22 @@ export function HomestayPage({
 
                   <div className="flex flex-col p-5">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-lg leading-snug font-extrabold text-[#1e2d24]">
+                      <h3 className="text-lg leading-snug font-bold text-ink">
                         {stay.title}
                       </h3>
-                      <span className="tabular-nums inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#fff4ec] px-2 py-0.5 text-xs font-extrabold text-[#b44c1d]">
-                        <Star className="h-3.5 w-3.5 fill-[#ea580c] text-[#ea580c]" aria-hidden="true" />
-                        {stay.rating.toFixed(1)}
-                      </span>
+                      {availability?.[stay.id] !== undefined && (
+                        <span className="shrink-0 rounded-md bg-parchment px-2 py-1 text-[11px] font-semibold text-ink">
+                          {availability[stay.id] ? `Còn ${availability[stay.id]} phòng` : 'Hết phòng'}
+                        </span>
+                      )}
                     </div>
 
-                    <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-[#6e5e50]">
-                      <MapPin className="h-3.5 w-3.5 text-[#c25423]" aria-hidden="true" />
+                    <p className="mt-1 flex items-center gap-1 text-xs font-medium text-ink-muted">
+                      <MapPin className="h-3.5 w-3.5 text-forest-600" aria-hidden="true" />
                       <span>{stay.location}</span>
                     </p>
 
-                    <p className="mt-2.5 text-xs leading-relaxed text-[#574d43]">
+                    <p className="mt-2.5 text-xs leading-relaxed text-ink-muted">
                       {stay.description}
                     </p>
 
@@ -372,31 +363,31 @@ export function HomestayPage({
                       {stay.amenities.slice(0, 3).map((a) => (
                         <span
                           key={a}
-                          className="inline-flex items-center gap-1 rounded-full bg-[#f7f2ea] px-2.5 py-1 text-[11px] font-semibold text-[#3f352c]"
+                          className="inline-flex items-center gap-1 rounded-md bg-parchment px-2.5 py-1 text-[11px] font-medium text-ink"
                         >
-                          <Flame className="h-3 w-3 text-[#c25423]" aria-hidden="true" />
+                          <Flame className="h-3 w-3 text-sunset-600" aria-hidden="true" />
                           {a}
                         </span>
                       ))}
                     </div>
 
-                    <div className="mt-auto flex items-end justify-between border-t border-[#8c5a3c]/12 pt-4 mt-4">
+                    <div className="mt-auto flex items-end justify-between border-t border-rule pt-4 mt-4">
                       <div>
                         {stay.originalPrice && (
-                          <div className="tabular-nums text-xs text-[#8e7e6f] line-through">
+                          <div className="tabular-nums text-xs text-ink-muted/75 line-through">
                             {formatVnd(stay.originalPrice)}
                           </div>
                         )}
-                        <div className="tabular-nums text-xl font-black text-[#1f4030]">
+                        <div className="tabular-nums text-xl font-semibold text-ink">
                           {formatVnd(stay.price)}
-                          <span className="text-xs font-medium text-[#6e5e50]">{stay.unit}</span>
+                          <span className="text-xs font-normal text-ink-muted">{stay.unit}</span>
                         </div>
                       </div>
 
                       <button
                         type="button"
                         onClick={() => onSelectListing(stay)}
-                        className="bm-cta-sheen bm-spring-btn min-h-[40px] rounded-full bg-[#c25423] px-4 text-xs font-extrabold text-white hover:bg-[#a64419]"
+                        className="min-h-[40px] rounded-xl bg-sunset-500 px-4 text-xs font-semibold text-white transition-colors hover:bg-sunset-600"
                       >
                         Xem phòng &amp; Đặt
                       </button>

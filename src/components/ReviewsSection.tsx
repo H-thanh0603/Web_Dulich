@@ -39,7 +39,7 @@ export function ReviewsSection({
           <button
             type="button"
             onClick={onOpenSubmitReview}
-            className="inline-flex min-h-[42px] items-center gap-2 whitespace-nowrap rounded-full bg-sunset-500 px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-sunset-600"
+            className="inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-full bg-sunset-500 px-5 text-sm font-bold text-white transition-colors hover:bg-sunset-600"
           >
             <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
             <span>Gửi góp ý</span>
@@ -50,7 +50,7 @@ export function ReviewsSection({
               type="button"
               onClick={() => scrollRail(-1)}
               aria-label="Xem đánh giá trước"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-forest-900/12 bg-white text-ink transition-colors hover:bg-forest-50"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-ink ring-1 ring-black/8 transition-colors hover:bg-forest-50"
             >
               <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -58,7 +58,7 @@ export function ReviewsSection({
               type="button"
               onClick={() => scrollRail(1)}
               aria-label="Xem đánh giá tiếp theo"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-forest-900/12 bg-white text-ink transition-colors hover:bg-forest-50"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-ink ring-1 ring-black/8 transition-colors hover:bg-forest-50"
             >
               <ChevronRight className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -74,23 +74,23 @@ export function ReviewsSection({
         {reviews.map((rev) => (
           <article
             key={rev.id}
-            className="flex w-[min(86vw,368px)] shrink-0 snap-start flex-col rounded-[24px] border border-forest-900/8 bg-white p-5 shadow-[0_8px_28px_rgba(16,42,30,0.05)] lg:w-[calc((100%-40px)/3)]"
+            className="flex w-[min(86vw,368px)] shrink-0 snap-start flex-col rounded-2xl bg-white p-5 ring-1 ring-black/6 lg:w-[calc((100%-40px)/3)]"
           >
             {/* Author Row */}
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div
                   style={{ backgroundColor: rev.avatarBg }}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-extrabold text-white"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
                 >
                   {rev.avatarInitials}
                 </div>
                 <div>
-                  <div className="text-sm font-extrabold text-ink">{rev.author}</div>
+                  <div className="text-sm font-bold text-ink">{rev.author}</div>
                   <div className="tabular-nums text-xs text-ink-muted">{rev.date}</div>
                 </div>
               </div>
-              <span className="rounded-full bg-forest-50 px-2.5 py-1 text-[11px] font-bold text-forest-700">
+              <span className="rounded-full bg-forest-50 px-2.5 py-1 text-[11px] font-semibold text-forest-700">
                 {rev.tag}
               </span>
             </div>
@@ -140,10 +140,10 @@ export function ReviewsSection({
               </div>
             )}
 
-            {/* Official Host Reply Bubble (soft forest-50 tint from taxuabooking.com) */}
+            {/* Official Host Reply */}
             {rev.hostReply && (
-              <div className="mt-4 rounded-2xl bg-forest-50/90 p-3.5 text-xs leading-relaxed text-forest-900">
-                <strong className="text-forest-800">BảnMây Travel:</strong> {rev.hostReply}
+              <div className="mt-4 rounded-2xl bg-forest-50 p-3.5 text-xs leading-relaxed text-forest-900">
+                <strong className="font-bold text-forest-800">BảnMây Travel:</strong> {rev.hostReply}
               </div>
             )}
           </article>

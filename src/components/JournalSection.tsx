@@ -31,7 +31,7 @@ export function JournalSection({
         <button
           type="button"
           onClick={() => onReadArticle(articles[0])}
-          className="inline-flex min-h-[36px] items-center gap-1 self-start py-1.5 text-sm font-bold text-forest-700 hover:text-forest-900 sm:self-auto"
+          className="inline-flex min-h-[36px] items-center gap-1 self-start py-1.5 text-sm font-bold text-forest-700 underline-offset-4 hover:underline sm:self-auto"
         >
           <span>Đọc cẩm nang nổi bật</span>
           <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -41,12 +41,12 @@ export function JournalSection({
       {/* 3-Column Editorial Article Grid */}
       <div className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-3">
         {articles.map((art) => (
-          <Tilt3D key={art.id} maxTilt={4.5} className="bm-scroll-reveal rounded-[22px]">
-            <article className="group flex h-full flex-col rounded-[22px] p-1">
+          <Tilt3D key={art.id} maxTilt={3} className="bm-scroll-reveal rounded-2xl">
+            <article className="group flex h-full flex-col rounded-2xl p-1">
             <button
               type="button"
               onClick={() => onReadArticle(art)}
-              className="aspect-[16/10] w-full overflow-hidden rounded-[22px] bg-forest-900 text-left"
+              className="aspect-[16/10] w-full overflow-hidden rounded-2xl bg-forest-50 text-left"
             >
               <img
                 src={art.image}
@@ -58,16 +58,16 @@ export function JournalSection({
               />
             </button>
 
-            <div className="mt-3.5 flex items-center gap-3 text-xs font-semibold text-forest-700">
+            <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-forest-700">
               <span>{art.category}</span>
-              <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1 text-ink-muted">
+              <span aria-hidden="true" className="text-ink-muted">·</span>
+              <span className="inline-flex items-center gap-1 font-normal text-ink-muted">
                 <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                 {art.readTime}
               </span>
             </div>
 
-            <h3 className="mt-2 text-lg leading-snug font-extrabold text-ink">
+            <h3 className="mt-1.5 text-[17px] leading-snug font-bold text-ink">
               <button
                 type="button"
                 onClick={() => onReadArticle(art)}
@@ -85,9 +85,9 @@ export function JournalSection({
         ))}
       </div>
 
-      {/* Signature Quick-Lookup Pill Bar ("Tra nhanh trước khi đi:") */}
-      <div className="mt-10 flex flex-wrap items-center gap-2.5 border-t border-forest-900/10 pt-7">
-        <span className="mr-1 text-sm font-extrabold text-ink">
+      {/* Quick-Lookup Bar */}
+      <div className="mt-10 flex flex-wrap items-center gap-2 border-t border-rule pt-7">
+        <span className="mr-1 text-sm font-semibold text-ink">
           Tra nhanh trước khi đi:
         </span>
         {QUICK_LOOKUP_TAGS.map((item) => (
@@ -95,7 +95,7 @@ export function JournalSection({
             key={item.label}
             type="button"
             onClick={() => onQuickAction(item.action)}
-            className="min-h-[38px] whitespace-nowrap rounded-full border border-forest-300/80 bg-forest-50/75 px-4 text-xs font-bold text-forest-800 transition-colors hover:border-forest-600 hover:bg-forest-800 hover:text-white"
+            className="min-h-[38px] whitespace-nowrap rounded-lg border border-rule bg-surface px-3.5 text-xs font-medium text-ink transition-colors hover:border-forest-800 hover:bg-forest-800 hover:text-surface"
           >
             {item.label}
           </button>

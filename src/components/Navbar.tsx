@@ -5,8 +5,8 @@ import {
   Compass,
   Globe,
   Heart,
-  LayoutDashboard,
   Menu,
+  Mountain,
   PackageSearch,
   Search,
   ShieldCheck,
@@ -21,6 +21,7 @@ export type AppRoute =
   | '/ban-do-may'
   | '/cam-nang'
   | '/admin'
+  | '/quyen-rieng-tu'
 
 interface NavbarProps {
   currentRoute: AppRoute
@@ -28,7 +29,6 @@ interface NavbarProps {
   lang: 'vi' | 'en'
   onToggleLang: () => void
   savedCount: number
-  bookingCount: number
   onOpenWeather: () => void
   onOpenLookup: () => void
   onOpenWishlist: () => void
@@ -36,7 +36,7 @@ interface NavbarProps {
   onOpenCommand: () => void
 }
 
-const LIGHT_HEADER_ROUTES = new Set<AppRoute>(['/homestay', '/cam-nang', '/admin'])
+const LIGHT_HEADER_ROUTES = new Set<AppRoute>(['/homestay', '/cam-nang', '/admin', '/quyen-rieng-tu'])
 
 export function Navbar({
   currentRoute,
@@ -44,7 +44,6 @@ export function Navbar({
   lang,
   onToggleLang,
   savedCount,
-  bookingCount,
   onOpenWeather,
   onOpenLookup,
   onOpenWishlist,
@@ -68,6 +67,7 @@ export function Navbar({
     return () => window.removeEventListener('scroll', onScroll)
   }, [currentRoute])
 
+  const isHome = currentRoute === '/'
   const useSolidSurface = scrolled || LIGHT_HEADER_ROUTES.has(currentRoute)
 
   const navItems: { route: AppRoute; label: string }[] = [
@@ -87,43 +87,41 @@ export function Navbar({
 
   return (
     <header
-      className={`bm-site-header fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
-        useSolidSurface ? 'px-2.5 pt-2.5 sm:px-4' : ''
+      className={`bm-site-header fixed inset-x-0 top-0 z-40 transition-colors duration-200 ${isHome ? 'bm-editorial-nav' : ''} ${
+        useSolidSurface
+          ? 'bm-nav-solid text-ink'
+          : 'bg-gradient-to-b from-forest-night/55 via-forest-night/20 to-transparent text-white'
       }`}
     >
-      <div
-        className={`relative mx-auto flex max-w-[1240px] items-center justify-between gap-1.5 overflow-hidden transition-all duration-300 sm:gap-2 ${
-          useSolidSurface
-            ? 'bm-glass-nav-float h-[56px] rounded-full px-2.5 text-ink sm:h-[62px] sm:px-5'
-            : 'h-[72px] bg-gradient-to-b from-forest-night/68 via-forest-night/25 to-transparent px-4 text-white sm:px-6 lg:px-8'
-        }`}
-      >
+      <div className={`relative mx-auto flex items-center justify-between gap-2 ${
+        isHome ? 'bm-editorial-nav-inner' : 'h-[64px] max-w-[1240px] px-4 sm:px-6 lg:px-10'
+      }`}>
         {/* Brand Wordmark -> Home */}
         <a
           href="/"
           onClick={(e) => handleLinkClick(e, '/')}
           aria-current={currentRoute === '/' ? 'page' : undefined}
-          className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full py-1 focus-visible:outline-offset-4 sm:gap-2.5"
+          className="flex shrink-0 items-center gap-2 whitespace-nowrap py-1 focus-visible:outline-offset-4"
         >
           <span
-            className={`flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-extrabold tracking-tight transition-colors sm:h-9 sm:w-9 sm:text-xs ${
+            className={`flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-extrabold tracking-tight transition-colors ${
               useSolidSurface
                 ? 'bg-forest-800 text-white'
-                : 'border border-white/25 bg-forest-900/85 text-white backdrop-blur-sm'
+                : 'border border-white/35 bg-forest-900/75 text-white'
             }`}
           >
-            BM
+            {isHome ? <Mountain size={19} aria-hidden="true" /> : 'BM'}
           </span>
-          <span className="text-[15px] font-extrabold tracking-tight sm:text-[17px]">
+          <span className="text-[16px] font-extrabold tracking-tight sm:text-[17px]">
             <span>BảnMây</span>{' '}
             <span className={useSolidSurface ? 'text-sunset-500' : 'text-sunrise'}>Travel</span>
           </span>
         </a>
 
-        {/* Desktop Primary Nav */}
+        {/* Desktop Primary Nav — clean text-only links */}
         <nav
           aria-label={lang === 'vi' ? 'Điều hướng chính' : 'Primary navigation'}
-          className="hidden items-center gap-0.5 lg:flex"
+          className="hidden items-center gap-1 lg:flex"
         >
           {navItems.map((item) => {
             const isCurrent = currentRoute === item.route
@@ -133,21 +131,21 @@ export function Navbar({
                 href={item.route}
                 onClick={(e) => handleLinkClick(e, item.route)}
                 aria-current={isCurrent ? 'page' : undefined}
-                className={`relative whitespace-nowrap rounded-full px-3 py-2 text-[13.5px] font-medium transition-colors ${
+                className={`relative whitespace-nowrap rounded-full px-3 py-2 text-[14px] transition-colors ${
                   useSolidSurface
                     ? isCurrent
-                      ? 'bg-forest-50 font-bold text-forest-800'
-                      : 'text-ink hover:bg-forest-50/70 hover:text-forest-800'
+                      ? 'font-bold text-forest-800'
+                      : 'font-medium text-ink hover:text-forest-700'
                     : isCurrent
-                      ? 'bg-white/20 font-bold text-white'
-                      : 'text-white/90 hover:bg-white/15 hover:text-white'
+                      ? 'font-bold text-white'
+                      : 'font-medium text-white/90 hover:text-white'
                 }`}
               >
                 {item.label}
                 {isCurrent && (
                   <span
                     aria-hidden="true"
-                    className={`absolute inset-x-3.5 bottom-1 h-0.5 rounded-full ${
+                    className={`absolute inset-x-3 bottom-1 h-0.5 rounded-full ${
                       useSolidSurface ? 'bg-sunset-500' : 'bg-sunrise'
                     }`}
                   />
@@ -160,12 +158,12 @@ export function Navbar({
           <div className="relative">
             <button
               type="button"
-              {...({ popovertarget: 'nav-utilities-popover' } as Record<string, string>)}
+              {...({ popoverTarget: 'nav-utilities-popover' } as Record<string, string>)}
               aria-controls="nav-utilities-popover"
-              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[13.5px] font-medium transition-colors ${
+              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[14px] font-medium transition-colors ${
                 useSolidSurface
-                  ? 'text-ink hover:bg-forest-50 hover:text-forest-800'
-                  : 'text-white/90 hover:bg-white/15 hover:text-white'
+                  ? 'text-ink hover:text-forest-700'
+                  : 'text-white/90 hover:text-white'
               }`}
             >
               <span>{lang === 'vi' ? 'Tiện ích' : 'Tools'}</span>
@@ -175,7 +173,7 @@ export function Navbar({
             <div
               id="nav-utilities-popover"
               {...({ popover: 'auto' } as Record<string, string>)}
-              className="bm-popover-panel fixed top-[74px] right-auto left-1/2 w-72 -translate-x-1/2 p-2"
+              className="bm-popover-panel fixed top-[68px] right-auto left-1/2 w-72 -translate-x-1/2 p-1.5"
             >
               <button
                 type="button"
@@ -185,9 +183,9 @@ export function Navbar({
                 }}
                 className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-forest-50"
               >
-                <CloudSun className="mt-0.5 h-4 w-4 shrink-0 text-sunset-600" aria-hidden="true" />
+                <CloudSun className="mt-0.5 h-4 w-4 shrink-0 text-sunset-500" aria-hidden="true" />
                 <div>
-                  <div className="text-sm font-semibold text-ink">Dự báo biển mây 7 ngày</div>
+                  <div className="text-sm font-semibold text-ink">Mô phỏng biển mây</div>
                   <div className="text-xs text-ink-muted">Xác suất mây, gió &amp; giờ vàng</div>
                 </div>
               </button>
@@ -202,7 +200,7 @@ export function Navbar({
                 <PackageSearch className="mt-0.5 h-4 w-4 shrink-0 text-forest-700" aria-hidden="true" />
                 <div>
                   <div className="text-sm font-semibold text-ink">Tra cứu đơn đặt</div>
-                  <div className="text-xs text-ink-muted">Kiểm tra tình trạng theo mã BM</div>
+                  <div className="text-xs text-ink-muted">Nhập mã đơn và số điện thoại</div>
                 </div>
               </button>
               <button
@@ -223,55 +221,38 @@ export function Navbar({
                 type="button"
                 onClick={() => {
                   document.getElementById('nav-utilities-popover')?.hidePopover?.()
-                  onNavigate('/admin')
+                  onOpenCommand()
                 }}
-                className="mt-1 flex w-full items-start gap-3 rounded-xl border-t border-forest-900/10 px-3 pt-3 pb-2.5 text-left transition-colors hover:bg-forest-50"
+                className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-forest-50"
               >
-                <LayoutDashboard className="mt-0.5 h-4 w-4 shrink-0 text-sunset-600" aria-hidden="true" />
+                <Search className="mt-0.5 h-4 w-4 shrink-0 text-forest-600" aria-hidden="true" />
                 <div>
-                  <div className="text-sm font-semibold text-ink">Trang Quản trị Admin</div>
-                  <div className="text-xs text-ink-muted">Đơn đặt, quỹ phòng, dự báo mây &amp; review</div>
+                  <div className="text-sm font-semibold text-ink">Tìm nhanh toàn trang</div>
+                  <div className="text-xs text-ink-muted">Phím tắt Ctrl+K để mở bất cứ lúc nào</div>
                 </div>
               </button>
             </div>
           </div>
         </nav>
 
-        {/* Right Utilities */}
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onOpenCommand}
-            aria-label="Tìm nhanh toàn trang (Ctrl+K)"
-            title="Tìm nhanh toàn trang (Ctrl+K)"
-            className={`bm-spring-btn hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold transition-colors md:inline-flex ${
-              useSolidSurface
-                ? 'border border-forest-900/12 bg-cloud text-ink hover:bg-forest-50'
-                : 'border border-white/25 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20'
-            }`}
-          >
-            <Search className="h-3.5 w-3.5" aria-hidden="true" />
-            <kbd className="font-mono text-[10px] font-bold opacity-85">⌘K</kbd>
-          </button>
+        {/* Right Utilities — airy text-first strip */}
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <button
             type="button"
             onClick={onOpenWishlist}
             aria-label={`Danh sách đã lưu (${savedCount})`}
-            className={`relative inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold transition-colors xl:px-3 ${
+            className={`relative inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[13px] font-semibold transition-colors ${
               useSolidSurface
-                ? 'border border-forest-900/10 bg-cloud text-ink hover:bg-forest-50'
-                : 'border border-white/20 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20'
+                ? 'text-ink hover:bg-forest-50'
+                : 'text-white/90 hover:bg-white/12'
             }`}
           >
             <Heart
               className={`h-4 w-4 ${savedCount > 0 ? 'fill-sunset-500 text-sunset-500' : ''}`}
               aria-hidden="true"
             />
-            <span className="hidden xl:inline">{lang === 'vi' ? 'Đã lưu' : 'Saved'}</span>
             {savedCount > 0 && (
-              <span className="tabular-nums inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sunset-500 px-1 text-[11px] font-bold text-white">
-                {savedCount}
-              </span>
+              <span className="tabular-nums text-xs font-bold">{savedCount}</span>
             )}
           </button>
 
@@ -279,10 +260,10 @@ export function Navbar({
             type="button"
             onClick={onToggleLang}
             aria-label="Chuyển ngôn ngữ Tiếng Việt / English"
-            className={`inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-xs font-bold tracking-wide transition-colors ${
+            className={`inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[13px] font-bold transition-colors ${
               useSolidSurface
-                ? 'border border-forest-900/10 bg-white text-ink hover:bg-forest-50'
-                : 'border border-white/25 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20'
+                ? 'text-ink hover:bg-forest-50'
+                : 'text-white hover:bg-white/12'
             }`}
           >
             <Globe className="h-3.5 w-3.5" aria-hidden="true" />
@@ -292,19 +273,14 @@ export function Navbar({
           <button
             type="button"
             onClick={onOpenLookup}
-            className={`hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-bold transition-colors sm:inline-flex ${
+            className={`hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13.5px] font-bold transition-colors sm:inline-flex ${
               useSolidSurface
-                ? 'bg-forest-800 text-white hover:bg-forest-700'
-                : 'bg-white text-forest-900 hover:bg-forest-50'
+                ? 'text-forest-800 hover:bg-forest-50'
+                : 'text-white hover:bg-white/12'
             }`}
           >
             <Compass className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{lang === 'vi' ? 'Tra cứu đơn' : 'Track'}</span>
-            {bookingCount > 0 && (
-              <span className="tabular-nums rounded-full bg-sunset-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
-                {bookingCount}
-              </span>
-            )}
           </button>
 
           {/* Mobile Hamburger */}
@@ -314,7 +290,11 @@ export function Navbar({
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-drawer"
             aria-label={mobileOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sunset-500 text-white shadow-sm transition-colors hover:bg-sunset-600 sm:h-10 sm:w-10 lg:hidden"
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors lg:hidden ${
+              useSolidSurface
+                ? 'bg-forest-800 text-white hover:bg-forest-700'
+                : 'border border-white/25 bg-white/15 text-white hover:bg-white/25'
+            }`}
           >
             {mobileOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -323,19 +303,20 @@ export function Navbar({
             )}
           </button>
         </div>
-      {/* Signature thin Sunset-Orange scroll progress bar */}
+      </div>
+
+      {/* Edge-to-edge thin Sunset-Orange scroll progress bar */}
       <div
         aria-hidden="true"
         className="scroll-progress-bar"
         style={{ '--scroll-progress': scrollProgress } as React.CSSProperties}
       />
-      </div>
 
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (
         <div
           id="mobile-nav-drawer"
-          className="bm-glass-light mx-auto mt-2 max-w-[1240px] rounded-3xl px-4 pt-3 pb-5 text-ink lg:hidden"
+          className="border-t border-rule bg-white px-4 pt-3 pb-5 text-ink shadow-lg lg:hidden"
         >
           <div className="flex flex-col gap-1">
             <a
@@ -363,19 +344,6 @@ export function Navbar({
                 {item.label}
               </a>
             ))}
-            <a
-              href="/admin"
-              onClick={(e) => handleLinkClick(e, '/admin')}
-              aria-current={currentRoute === '/admin' ? 'page' : undefined}
-              className={`flex min-h-[44px] items-center gap-2 rounded-xl px-3.5 text-sm font-semibold ${
-                currentRoute === '/admin'
-                  ? 'bg-forest-50 text-forest-800'
-                  : 'text-sunset-700 hover:bg-forest-50'
-              }`}
-            >
-              <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-              <span>Quản trị Admin</span>
-            </a>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 border-t border-forest-900/10 pt-3">
             <button
@@ -387,7 +355,7 @@ export function Navbar({
               className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-forest-50 px-3 text-xs font-semibold text-forest-800"
             >
               <CloudSun className="h-4 w-4 text-sunset-600" aria-hidden="true" />
-              <span>Dự báo mây 7 ngày</span>
+              <span>Mô phỏng biển mây</span>
             </button>
             <button
               type="button"
@@ -398,7 +366,7 @@ export function Navbar({
               className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-forest-800 px-3 text-xs font-semibold text-white"
             >
               <PackageSearch className="h-4 w-4" aria-hidden="true" />
-              <span>Tra cứu đơn ({bookingCount})</span>
+              <span>Tra cứu đơn</span>
             </button>
           </div>
         </div>

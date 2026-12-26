@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CloudFog, Compass, Eye, Sparkles, Sun } from 'lucide-react'
+import { CloudFog, Compass, Eye, Sun } from 'lucide-react'
 import { DESTINATIONS, type DestinationId } from '../data/travelData'
 
 interface FogSpotlightRevealProps {
@@ -140,10 +140,10 @@ export function FogSpotlightReveal({
                 type="button"
                 onClick={() => setSelectedId(s.id)}
                 aria-pressed={active}
-                className={`bm-spring-btn min-h-[38px] rounded-full px-3.5 text-xs font-bold transition-colors ${
+                className={`min-h-[38px] rounded-lg px-3.5 text-xs font-medium transition-colors ${
                   active
-                    ? 'bg-forest-800 text-white'
-                    : 'border border-forest-900/12 bg-white text-ink hover:bg-forest-50'
+                    ? 'bg-forest-800 font-semibold text-surface'
+                    : 'border border-rule bg-surface text-ink hover:bg-parchment'
                 }`}
               >
                 {s.label.split(' · ')[0]}
@@ -158,7 +158,7 @@ export function FogSpotlightReveal({
         ref={containerRef}
         onPointerMove={handlePointerMove}
         data-cleared={fogCleared}
-        className="bm-spotlight-container relative mt-6 overflow-hidden rounded-[28px] border border-forest-900/12 bg-forest-night shadow-[0_22px_54px_rgba(16,42,30,0.16)]"
+        className="bm-spotlight-container relative mt-6 overflow-hidden rounded-2xl border border-rule bg-forest-night"
       >
         {/* Base Layer: Cool misty early-morning desaturated vista (still fully visible & legible!) */}
         <div className="relative aspect-[16/9] min-h-[340px] w-full sm:aspect-[21/9]">
@@ -210,16 +210,15 @@ export function FogSpotlightReveal({
 
           {/* Always-Accessible Overlay Controls & Readable Information (never gated on hover) */}
           <div className="absolute inset-x-0 top-0 z-10 flex flex-wrap items-center justify-between gap-2 p-4 sm:p-5">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-forest-night px-3.5 py-1.5 font-mono text-[11px] font-bold text-white shadow-sm">
-              <Sparkles className="h-3.5 w-3.5 text-sunrise" aria-hidden="true" />
-              <span>{fogCleared ? 'ĐANG HIỆN TRỌN BÌNH MINH' : 'RÊ CHUỘT ĐỂ SOI XUYÊN SƯƠNG MÙ'}</span>
+            <span className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-black/60 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-xs">
+              <span>{fogCleared ? 'Đang hiện trọn bình minh' : 'Rê chuột để soi xuyên sương mù'}</span>
             </span>
 
             <button
               type="button"
               onClick={() => setFogCleared((v) => !v)}
               aria-pressed={fogCleared}
-              className="bm-spring-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-forest-900/15 bg-white px-4 text-xs font-extrabold text-forest-900 shadow-sm hover:bg-forest-50"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-rule bg-surface px-4 text-xs font-semibold text-ink shadow-xs transition-colors hover:bg-parchment"
             >
               {fogCleared ? (
                 <>
@@ -235,9 +234,9 @@ export function FogSpotlightReveal({
             </button>
           </div>
 
-          <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col justify-between gap-3 bg-gradient-to-t from-forest-night/92 via-forest-night/65 to-transparent p-4 text-white sm:flex-row sm:items-end sm:p-6">
+          <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col justify-between gap-3 bg-gradient-to-t from-black/88 via-black/55 to-transparent p-4 text-white sm:flex-row sm:items-end sm:p-6">
             <div className="max-w-xl">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-sunrise">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-sunrise">
                 <Sun className="h-4 w-4" aria-hidden="true" />
                 <span>{scene.label}</span>
                 <span aria-hidden="true">·</span>
@@ -245,7 +244,7 @@ export function FogSpotlightReveal({
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums font-mono">{scene.altitude}</span>
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-forest-100/90 sm:text-sm">
+              <p className="mt-1 text-xs leading-relaxed text-white/85 sm:text-sm">
                 {scene.secretNote}
               </p>
             </div>
@@ -254,14 +253,14 @@ export function FogSpotlightReveal({
               <button
                 type="button"
                 onClick={onOpenWeather}
-                className="min-h-[40px] rounded-full border border-white/25 bg-forest-800 px-4 text-xs font-bold text-white hover:bg-forest-700"
+                className="min-h-[40px] rounded-lg border border-white/20 bg-black/55 px-4 text-xs font-medium text-white hover:bg-black/75"
               >
                 Mây {dest.cloudIndex}% hôm nay
               </button>
               <button
                 type="button"
                 onClick={onOpenCloudMap}
-                className="bm-cta-sheen inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-sunset-500 px-4 text-xs font-extrabold text-white hover:bg-sunset-600"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-sunset-500 px-4 text-xs font-semibold text-white hover:bg-sunset-600"
               >
                 <Compass className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Mở bản đồ mây</span>

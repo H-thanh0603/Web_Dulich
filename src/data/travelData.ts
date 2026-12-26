@@ -113,6 +113,7 @@ export interface TravelerReview {
   destination: DestinationId
   content: string
   photos: string[]
+  pending?: boolean
   hostReply?: string
 }
 
@@ -681,73 +682,6 @@ export const CHECKIN_SPOTS: CheckinSpot[] = [
   },
 ]
 
-export const INITIAL_REVIEWS: TravelerReview[] = [
-  {
-    id: 'rev-1',
-    author: 'Mai Linh Nguyễn',
-    avatarInitials: 'ML',
-    avatarBg: '#226e4b',
-    date: '05/12/2026',
-    tag: 'Đề xuất',
-    rating: 5,
-    ratingLabel: 'Tuyệt vời',
-    destination: 'taxua',
-    content:
-      'Trải nghiệm quá ưng từ lúc đặt combo tới lúc lên đỉnh! Xe cabin 21h đi cực êm, 5h15 sáng mở cửa homestay đã thấy nguyên biển mây tràn sát ban công. Thông tin rõ ràng, dự báo mây trên web chuẩn sát luôn.',
-    photos: ['/images/hero-taxua.webp', '/images/stay-cloud-villa.webp', '/images/exp-cafe-clouds.webp', '/images/exp-highland-dinner.webp'],
-    hostReply:
-      'Cảm ơn Mai Linh đã chọn BảnMây và để lại bộ ảnh biển mây siêu đẹp! Rất vui vì chuyến săn mây đầu mùa của nhóm suôn sẻ từ xe tới phòng. Hẹn gặp lại bạn ở cung Y Tý nhé!',
-  },
-  {
-    id: 'rev-2',
-    author: 'Diệu Anh Đinh',
-    avatarInitials: 'DA',
-    avatarBg: '#164632',
-    date: '03/12/2026',
-    tag: 'Combo 2N1Đ',
-    rating: 5,
-    ratingLabel: 'Rất hài lòng',
-    destination: 'taxua',
-    content:
-      'Nhóm mình 4 người dùng công cụ tính chi phí trên web rồi đặt luôn combo 2N1Đ kèm 2 xe PG1. Xe máy mới tinh, phanh ăn, leo dốc Sống Lưng Khủng Long khỏe re. Các anh chị hỗ trợ nhắn giờ mây lên cực kỳ nhiệt tình.',
-    photos: ['/images/exp-motorbike.webp', '/images/exp-trekking-ridge.webp', '/images/stay-pine-village.webp', '/images/stay-panorama-deck.webp'],
-    hostReply:
-      'Cảm ơn team Diệu Anh nhiều lắm! Dàn PG1 vừa mới bảo dưỡng phanh lốp tuần trước nên chạy đèo cực đã luôn. Chúc nhóm có thêm nhiều chuyến vùng cao thật rực rỡ!',
-  },
-  {
-    id: 'rev-3',
-    author: 'Quang Huy Trần',
-    avatarInitials: 'QH',
-    avatarBg: '#c2410c',
-    date: '29/11/2026',
-    tag: 'Hà Giang Loop',
-    rating: 5,
-    ratingLabel: 'Đáng tiền',
-    destination: 'hagiang',
-    content:
-      'Đặt xe cabin đêm lên TP. Hà Giang lúc 3h30 sáng được vào phòng nghỉ miễn phí tắm rửa rồi 7h lấy xe chạy Đồng Văn luôn. Homestay loft gỗ ở Đồng Văn nước nóng mạnh, đệm ấm, cứu rỗi sau 120km chạy đèo!',
-    photos: ['/images/hero-hagiang.webp', '/images/stay-timber-loft.webp', '/images/exp-night-cabin.webp', '/images/exp-motorbike.webp'],
-    hostReply:
-      'Cảm ơn Quang Huy đã tin tưởng BảnMây cho chuyến Hà Giang Loop! Hẹn lần tới rủ thêm hội bạn quay lại mùa hoa đào nở nhé!',
-  },
-  {
-    id: 'rev-4',
-    author: 'Ngọc Ánh Trương',
-    avatarInitials: 'NA',
-    avatarBg: '#1b583d',
-    date: '25/11/2026',
-    tag: 'Y Tý · Săn mây',
-    rating: 5,
-    ratingLabel: 'Xuất sắc',
-    destination: 'yty',
-    content:
-      'Mê Đá Sương Retreat ở Y Tý quá trời ơi! Tường đất ấm sực, tối ngồi bên lò sưởi củi uống trà Shan Tuyết còn sáng mở rèm ra mây ùa vào tận cửa. Lịch trình web gợi ý hợp lý, không bị chạy sô mệt mỏi.',
-    photos: ['/images/stay-retreat-garden.webp', '/images/hero-yty.webp', '/images/exp-tea-hill.webp', '/images/stay-cloud-camp.webp'],
-    hostReply:
-      'Cảm ơn Ngọc Ánh nhiều nha! Y Tý mùa này đúng chất chậm rãi và bình yên nhất trong năm. Rất vui vì bạn đã có kỳ nghỉ nạp lại năng lượng trọn vẹn!',
-  },
-]
-
 export const JOURNAL_ARTICLES: JournalArticle[] = [
   {
     id: 'art-san-may-tai-phong',
@@ -824,34 +758,12 @@ export const JOURNAL_ARTICLES: JournalArticle[] = [
 ]
 
 export const QUICK_LOOKUP_TAGS = [
-  { label: 'Dự báo biển mây 7 ngày', action: 'weather' as const },
+  { label: 'Mô phỏng biển mây', action: 'weather' as const },
   { label: 'Bản đồ check-in vùng cao', action: 'map' as const },
   { label: 'Lập lịch trình & tính chi phí', action: 'planner' as const },
   { label: 'Xe cabin đêm khứ hồi', action: 'cabin' as const },
   { label: 'Tra cứu đơn đặt', action: 'lookup' as const },
   { label: 'Cam kết dịch vụ 100%', action: 'guarantee' as const },
-]
-
-export const SAMPLE_BOOKINGS: BookingRecord[] = [
-  {
-    code: 'BM-2026-1024',
-    createdAt: '06/12/2026 · 20:15',
-    serviceTitle: 'Combo Săn Mây Trọn Gói 2N1Đ',
-    categoryLabel: 'Combo',
-    destinationName: 'Tà Xùa · Sơn La',
-    packageName: 'Combo Panorama + Xe Máy',
-    pickupCity: 'Hà Nội',
-    checkIn: '2026-12-12',
-    checkOut: '2026-12-13',
-    guests: 2,
-    addMotorbike: true,
-    addCabinBus: true,
-    customerName: 'Nguyễn Minh Quân',
-    phone: '0987654321',
-    note: 'Nhờ xếp cabin đôi tầng 1 giúp mình nhé',
-    totalPrice: 1920000,
-    status: 'Đã xác nhận',
-  },
 ]
 
 export function formatVnd(amount: number): string {

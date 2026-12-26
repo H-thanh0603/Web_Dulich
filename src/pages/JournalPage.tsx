@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Backpack, Check, Compass as CompassIcon, Navigation } from 'lucide-react'
+import { Backpack, Check, Navigation } from 'lucide-react'
 import {
   DESTINATIONS,
   type DestinationId,
@@ -63,17 +63,13 @@ export function JournalPage({
   const readyPct = Math.round((checkedGear.length / PACKING_ITEMS.length) * 100)
 
   return (
-    <div className="min-h-dvh bg-[#fbf8f2] text-ink">
-      {/* Magazine Editorial Masthead + Photographic Liquid Glass Bearing Card */}
-      <section className="border-b border-forest-900/10 bg-gradient-to-b from-[#f3ede2] via-[#fbf8f2] to-[#fbf8f2] pt-[100px] pb-12">
+    <div className="min-h-dvh bg-cloud text-ink">
+      {/* Editorial Masthead */}
+      <section className="border-b border-rule bg-white pt-[96px] pb-12">
         <div className="mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-10">
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.08fr_1fr]">
             <div>
-              <span className="bm-glass-warm inline-flex items-center gap-2 rounded-full px-3.5 py-1 font-mono text-[11px] font-bold tracking-[0.18em] text-forest-800 uppercase">
-                <CompassIcon className="h-3.5 w-3.5 text-sunset-600" aria-hidden="true" />
-                <span>TẠP CHÍ &amp; CẨM NANG VÙNG CAO</span>
-              </span>
-              <h1 className="mt-4 text-3xl leading-[1.08] font-extrabold tracking-tight text-ink sm:text-5xl">
+              <h1 className="text-3xl leading-[1.08] font-extrabold tracking-tight text-ink sm:text-5xl">
                 Kinh nghiệm săn mây &amp; <span className="text-forest-700">hành trang bản địa.</span>
               </h1>
               <p className="mt-3 text-sm leading-relaxed text-ink-muted sm:text-base">
@@ -90,13 +86,13 @@ export function JournalPage({
                       type="button"
                       onClick={() => setSelectedBearing(b)}
                       aria-pressed={active}
-                      className={`bm-spring-btn rounded-2xl border p-3 text-left transition-colors ${
+                      className={`rounded-xl border p-3 text-left transition-colors ${
                         active
-                          ? 'border-forest-800 bg-forest-800 text-white shadow-sm'
-                          : 'border-forest-900/12 bg-white text-ink hover:bg-forest-50'
+                          ? 'border-forest-800 bg-forest-800 text-surface'
+                          : 'border-rule bg-surface text-ink hover:bg-parchment'
                       }`}
                     >
-                      <div className="flex items-center gap-1.5 text-xs font-extrabold">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold">
                         <Navigation
                           className={`h-3.5 w-3.5 ${active ? 'text-sunrise' : 'text-sunset-600'}`}
                           aria-hidden="true"
@@ -105,7 +101,7 @@ export function JournalPage({
                       </div>
                       <div
                         className={`tabular-nums mt-1 font-mono text-[11px] ${
-                          active ? 'text-forest-200' : 'text-ink-muted'
+                          active ? 'text-white/75' : 'text-ink-muted'
                         }`}
                       >
                         {b.dirLabel}
@@ -116,8 +112,8 @@ export function JournalPage({
               </div>
             </div>
 
-            {/* Right: Editorial Photography + Precision Liquid Glass Bearing HUD */}
-            <div className="relative aspect-[16/11] w-full overflow-hidden rounded-[28px] border border-white/80 bg-forest-night shadow-[0_22px_54px_rgba(45,38,24,0.16)]">
+            {/* Right: Editorial Photography + Precision Bearing HUD */}
+            <div className="relative aspect-[16/11] w-full overflow-hidden rounded-2xl border border-rule bg-forest-night">
               <img
                 src={selectedBearing.image}
                 alt={selectedBearing.label}
@@ -127,19 +123,19 @@ export function JournalPage({
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-forest-night/88 via-forest-night/20 to-transparent"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/82 via-black/20 to-transparent"
               />
 
-              {/* Floating Liquid Glass Precision Compass Dial */}
-              <div className="bm-glass-dark bm-liquid-sheen absolute inset-x-4 bottom-4 flex items-center justify-between gap-4 rounded-2xl p-4 text-white">
+              {/* Floating Precision Compass Dial */}
+              <div className="bm-glass-dark absolute inset-x-4 bottom-4 flex items-center justify-between gap-4 rounded-xl p-4 text-white">
                 <div className="min-w-0">
-                  <div className="font-mono text-[11px] font-bold tracking-wider text-sunrise uppercase">
+                  <div className="font-mono text-[11px] font-medium text-sunrise">
                     {DESTINATIONS.find((d) => d.id === selectedBearing.id)?.coords}
                   </div>
-                  <div className="mt-0.5 text-lg font-extrabold text-white">
+                  <div className="mt-0.5 text-lg font-bold text-white">
                     {selectedBearing.label} · {selectedBearing.distanceKm}
                   </div>
-                  <div className="mt-0.5 text-xs text-forest-100/85">
+                  <div className="mt-0.5 text-xs text-white/75">
                     Mùa đẹp nhất: {selectedBearing.bestMonth}
                   </div>
                 </div>
@@ -171,11 +167,11 @@ export function JournalPage({
           </div>
 
           {/* Interactive Packing Checklist Card */}
-          <div className="bm-glass-light mt-10 rounded-[26px] p-6">
+          <div className="mt-10 rounded-2xl border border-rule bg-surface p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="flex items-center gap-2 text-lg font-extrabold text-ink">
-                  <Backpack className="h-5 w-5 text-sunset-600" aria-hidden="true" />
+                  <Backpack className="h-5 w-5 text-sunset-500" aria-hidden="true" />
                   <span>Checklist hành trang săn mây vùng cao</span>
                 </h2>
                 <p className="mt-0.5 text-xs text-ink-muted">
@@ -183,13 +179,13 @@ export function JournalPage({
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                <div className="h-2.5 w-32 overflow-hidden rounded-full bg-forest-100">
+                <div className="h-2 w-32 overflow-hidden rounded-full bg-parchment">
                   <div
                     style={{ width: `${readyPct}%` }}
                     className="h-full rounded-full bg-forest-700 transition-all duration-300"
                   />
                 </div>
-                <span className="tabular-nums font-mono text-sm font-black text-forest-800">
+                <span className="tabular-nums font-mono text-sm font-semibold text-ink">
                   Sẵn sàng {readyPct}%
                 </span>
               </div>

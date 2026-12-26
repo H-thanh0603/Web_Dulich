@@ -97,17 +97,15 @@ export function ModalDialog({
       <div
         className={`flex items-start justify-between gap-4 border-b px-6 py-4 ${
           isGlass
-            ? 'border-white/15 bg-white/6 backdrop-blur-md'
-            : 'border-forest-900/10 bg-white'
+            ? 'border-white/12 bg-white/4'
+            : 'border-rule bg-surface'
         }`}
       >
         <div className="min-w-0">
           {headerBadge && (
             <span
-              className={`mb-1.5 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                isGlass
-                  ? 'bm-glass-pill font-mono tracking-wider text-sunrise uppercase'
-                  : 'bg-forest-50 text-forest-700'
+              className={`mb-1 inline-block text-xs font-medium ${
+                isGlass ? 'text-sunrise' : 'text-sunset-600'
               }`}
             >
               {headerBadge}
@@ -122,7 +120,7 @@ export function ModalDialog({
             {title}
           </h1>
           {subtitle && (
-            <p className={`mt-0.5 text-sm ${isGlass ? 'text-forest-100/80' : 'text-ink-muted'}`}>
+            <p className={`mt-0.5 text-sm ${isGlass ? 'text-white/70' : 'text-ink-muted'}`}>
               {subtitle}
             </p>
           )}
@@ -131,13 +129,13 @@ export function ModalDialog({
           type="button"
           onClick={() => dialogRef.current?.close()}
           aria-label="Đóng hộp thoại"
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${
             isGlass
-              ? 'bm-glass-pill text-white hover:bg-white/25'
-              : 'border border-forest-900/10 bg-cloud text-ink hover:bg-forest-50 hover:text-forest-800'
+              ? 'border border-white/15 bg-white/6 text-white hover:bg-white/15'
+              : 'border border-rule bg-cloud text-ink hover:bg-parchment'
           }`}
         >
-          <X className="h-5 w-5" aria-hidden="true" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 

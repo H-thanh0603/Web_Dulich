@@ -1,23 +1,22 @@
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Check, CheckCircle2, Copy, MapPin, ShieldCheck, Star } from 'lucide-react'
 import {
-  DESTINATIONS,
   PICKUP_FARES,
   formatVnd,
-  type BookingRecord,
-  type TravelListing,
 } from '../data/travelData'
+import { api } from '../data/api'
+import { addDays, bookingPrice, countNights, normalizePhone, todayInVietnam, type BookingListing, type PublicBooking } from '../data/booking'
 import { ModalDialog } from './ModalDialog'
 
 interface BookingModalProps {
-  listing: TravelListing | null
+  listing: BookingListing
   onClose: () => void
   defaultPickupCity: string
   defaultCheckIn: string
   defaultCheckOut: string
   defaultGuests: number
-  onBookingCreated: (record: BookingRecord) => void
-  onViewOrder: (code: string) => void
+  onBookingCreated: () => void
+  onViewOrder: (code: string, phone: string) => void
 }
 
 export function BookingModal({
@@ -30,121 +29,94 @@ export function BookingModal({
   onBookingCreated,
   onViewOrder,
 }: BookingModalProps) {
+  const offer = listing.offer ?? { kind: 'listing' as const, id: listing.id }
+  const lockedGuests = offer.kind === 'cabin' ? offer.pods.length : offer.kind === 'plan' ? offer.guests : null
+  const lockedCity = offer.kind === 'cabin' || offer.kind === 'cabin-combo' ? offer.city
+    : offer.kind === 'plan' ? offer.pickupCity : null
   const [activePhotoIdx, setActivePhotoIdx] = useState(0)
   const [selectedPkgId, setSelectedPkgId] = useState(listing?.packages[0]?.id ?? '')
-  const [pickupCity, setPickupCity] = useState(defaultPickupCity)
+  const [pickupCity, setPickupCity] = useState(lockedCity ?? defaultPickupCity)
   const [checkIn, setCheckIn] = useState(defaultCheckIn)
   const [checkOut, setCheckOut] = useState(defaultCheckOut)
-  const [guests, setGuests] = useState(defaultGuests)
+  const [guests, setGuests] = useState(lockedGuests ?? defaultGuests)
   const [addMotorbike, setAddMotorbike] = useState(false)
   const [addCabinBus, setAddCabinBus] = useState(listing?.category === 'combo')
   const [customerName, setCustomerName] = useState('')
   const [phone, setPhone] = useState('')
   const [note, setNote] = useState('')
   const [errors, setErrors] = useState<{ name?: string; phone?: string }>({})
-  const [confirmed, setConfirmed] = useState<BookingRecord | null>(null)
-  const [copied, setCopied] = useState(false)
+  const [confirmed, setConfirmed] = useState<PublicBooking | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const request = useRef<{ body: string; id: string } | null>(null)
+  const submitting = useRef(false)
+  const [copyStatus, setCopyStatus] = useState('')
 
   const nameRef = useRef<HTMLInputElement>(null)
   const phoneRef = useRef<HTMLInputElement>(null)
 
-  const nights = useMemo(() => {
-    if (!checkIn || !checkOut) return 1
-    const diff = Math.round(
-      (new Date(checkOut).getTime() - new Date(checkIn).getTime()) / 86400000,
-    )
-    return Math.max(1, diff)
-  }, [checkIn, checkOut])
+  const activePackage = listing.packages.find((item) => item.id === selectedPkgId) ?? listing.packages[0]
+  const fixedNights = offer.kind === 'bike' ? offer.days : offer.kind === 'plan' ? offer.days - 1
+    : offer.kind === 'cabin-combo' || (offer.kind === 'cabin' && activePackage?.id === 'pod-combo') ? 1 : null
+  const departure = checkIn || todayInVietnam()
+  const effectiveCheckOut = fixedNights ? addDays(departure, fixedNights) : checkOut
+  const nights = countNights(checkIn, effectiveCheckOut)
+  const pricing = bookingPrice(listing, activePackage?.price ?? 0, Math.max(1, nights || 1),
+    guests, pickupCity, addCabinBus, addMotorbike)
 
-  const activePackage = useMemo(() => {
-    if (!listing) return null
-    return listing.packages.find((p) => p.id === selectedPkgId) ?? listing.packages[0]
-  }, [listing, selectedPkgId])
-
-  const pricing = useMemo(() => {
-    if (!listing || !activePackage) {
-      return { base: 0, cabin: 0, bike: 0, discount: 0, total: 0 }
-    }
-
-    const base =
-      listing.category === 'homestay'
-        ? activePackage.price * nights * Math.ceil(guests / 2)
-        : listing.category === 'motorbike'
-          ? activePackage.price * Math.max(1, nights)
-          : activePackage.price * guests
-
-    const fare = PICKUP_FARES.find((f) => f.city === pickupCity) ?? PICKUP_FARES[0]
-    const cabin =
-      addCabinBus && listing.category !== 'combo' ? fare.roundTripK * 1000 * guests : 0
-    const bike =
-      addMotorbike && listing.category !== 'motorbike'
-        ? 180000 * Math.max(1, nights) * Math.ceil(guests / 2)
-        : 0
-
-    const discount = cabin > 0 || bike > 0 ? Math.round((base + cabin + bike) * 0.05) : 0
-    const total = Math.max(0, base + cabin + bike - discount)
-
-    return { base, cabin, bike, discount, total }
-  }, [listing, activePackage, nights, guests, pickupCity, addCabinBus, addMotorbike])
-
-  if (!listing) return null
-
-  const dest = DESTINATIONS.find((d) => d.id === listing.destination) ?? DESTINATIONS[0]
 
   const validateField = (field: 'name' | 'phone', val: string) => {
     if (field === 'name') {
       return val.trim().length < 2 ? 'Vui lòng nhập họ tên đầy đủ (tối thiểu 2 ký tự).' : undefined
     }
-    const cleanPhone = val.replace(/\s+/g, '')
-    return /^(0|\+84)\d{9,10}$/.test(cleanPhone)
+    return normalizePhone(val)
       ? undefined
       : 'Số điện thoại Việt Nam chưa hợp lệ (vd: 0987654321).'
   }
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (submitting.current) return
     const nameErr = validateField('name', customerName)
     const phoneErr = validateField('phone', phone)
+    setErrors({ name: nameErr, phone: phoneErr })
+    setSubmitError('')
     if (nameErr || phoneErr) {
-      setErrors({ name: nameErr, phone: phoneErr })
       if (nameErr) nameRef.current?.focus()
       else phoneRef.current?.focus()
       return
     }
-
-    const randCode = `BM-2026-${Math.floor(1000 + Math.random() * 9000)}`
-    const now = new Date()
-    const createdAt = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()} · ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-
-    const record: BookingRecord = {
-      code: randCode,
-      createdAt,
-      serviceTitle: listing.title,
-      categoryLabel: listing.categoryLabel,
-      destinationName: `${dest.name} · ${dest.province}`,
-      packageName: activePackage?.name ?? listing.title,
-      pickupCity,
-      checkIn,
-      checkOut,
-      guests,
-      addMotorbike,
-      addCabinBus,
-      customerName: customerName.trim(),
-      phone: phone.trim(),
-      note: note.trim(),
-      totalPrice: pricing.total,
-      status: 'Đang giữ chỗ',
+    if (checkIn < todayInVietnam() || !(nights >= 1 && nights <= 30)) {
+      setSubmitError('Chọn ngày đi hợp lệ và ngày về sau ngày đi, tối đa 30 đêm.')
+      return
     }
-
-    onBookingCreated(record)
-    setConfirmed(record)
+    if (!activePackage) {
+      setSubmitError('Không có gói dịch vụ để đặt.')
+      return
+    }
+    const data = { offer, packageId: activePackage.id, pickupCity, checkIn, checkOut: effectiveCheckOut,
+      guests, addMotorbike, addCabinBus, customerName: customerName.trim(), phone: normalizePhone(phone),
+      note: note.trim(), quotedTotal: pricing.total }
+    const body = JSON.stringify(data)
+    if (request.current?.body !== body) request.current = { body, id: crypto.randomUUID() }
+    submitting.current = true
+    setBusy(true)
+    try {
+      setConfirmed(await api.book({ ...data, requestId: request.current.id }))
+      onBookingCreated()
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'Chưa gửi được yêu cầu. Vui lòng thử lại.')
+    } finally {
+      submitting.current = false
+      setBusy(false)
+    }
   }
 
   return (
     <ModalDialog
       open={Boolean(listing)}
       onClose={onClose}
-      title={confirmed ? 'Đã gửi yêu cầu giữ chỗ thành công!' : listing.title}
+      title={confirmed ? 'Đã tiếp nhận yêu cầu đặt chỗ' : listing.title}
       subtitle={confirmed ? `Mã đơn đặt: ${confirmed.code}` : `${listing.location} · ${listing.coordinates}`}
       headerBadge={confirmed ? 'XÁC NHẬN ĐƠN ĐẶT' : listing.categoryLabel.toUpperCase()}
       size="lg"
@@ -156,11 +128,11 @@ export function BookingModal({
               <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-forest-700" aria-hidden="true" />
               <div>
                 <h2 className="text-lg font-extrabold text-forest-900">
-                  BảnMây đã tiếp nhận yêu cầu giữ chỗ của {confirmed.customerName}
+                  BảnMây đã tiếp nhận yêu cầu giữ chỗ của {customerName}
                 </h2>
                 <p className="mt-1 text-sm text-forest-800/90">
                   Nhân viên bản địa sẽ kiểm tra phòng thực tế và gọi xác nhận qua số{' '}
-                  <strong className="tabular-nums">{confirmed.phone}</strong> trong vòng 10 phút. Không cần thanh toán trước khi xác nhận còn chỗ.
+                  <strong className="tabular-nums">{phone}</strong>. Bạn có thể dùng mã bên dưới để theo dõi trạng thái.
                 </p>
               </div>
             </div>
@@ -170,22 +142,26 @@ export function BookingModal({
                 <div className="text-[11px] font-semibold text-ink-muted uppercase">
                   Mã tra cứu đơn hàng
                 </div>
-                <div className="tabular-nums font-mono text-xl font-black text-forest-800">
+                <div className="tabular-nums break-all font-mono text-lg font-semibold text-forest-800">
                   {confirmed.code}
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  navigator.clipboard?.writeText(confirmed.code).catch(() => {})
-                  setCopied(true)
-                  setTimeout(() => setCopied(false), 2000)
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(confirmed.code)
+                    setCopyStatus('Đã sao chép mã')
+                  } catch {
+                    setCopyStatus('Hãy sao chép mã hiển thị bên cạnh.')
+                  }
                 }}
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-forest-900/15 bg-cloud px-4 text-xs font-bold text-ink hover:bg-forest-50"
               >
-                {copied ? <Check className="h-4 w-4 text-forest-700" /> : <Copy className="h-4 w-4" />}
-                <span>{copied ? 'Đã sao chép' : 'Sao chép mã'}</span>
+                {copyStatus === 'Đã sao chép mã' ? <Check className="h-4 w-4 text-forest-700" /> : <Copy className="h-4 w-4" />}
+                <span>Sao chép mã</span>
               </button>
+              {copyStatus && <p role="status" className="w-full text-xs text-ink-muted">{copyStatus}</p>}
             </div>
           </div>
 
@@ -208,7 +184,7 @@ export function BookingModal({
             </div>
             <div>
               <dt className="text-xs text-ink-muted">Tổng tạm tính minh bạch</dt>
-              <dd className="tabular-nums font-mono text-lg font-black text-sunset-600">
+              <dd className="tabular-nums font-mono text-lg font-semibold text-sunset-600">
                 {formatVnd(confirmed.totalPrice)}
               </dd>
             </div>
@@ -227,7 +203,7 @@ export function BookingModal({
               onClick={() => {
                 const code = confirmed.code
                 onClose()
-                onViewOrder(code)
+                onViewOrder(code, normalizePhone(phone))
               }}
               className="min-h-[44px] rounded-full bg-forest-800 px-6 text-sm font-bold text-white hover:bg-forest-700"
             >
@@ -280,7 +256,7 @@ export function BookingModal({
             <div className="mt-4 flex flex-wrap items-center gap-3 text-xs font-semibold">
               <span className="tabular-nums inline-flex items-center gap-1 rounded-full bg-forest-50 px-3 py-1 text-forest-800">
                 <Star className="h-3.5 w-3.5 fill-sunset-500 text-sunset-500" aria-hidden="true" />
-                {listing.rating.toFixed(1)} ({listing.reviewCount} đánh giá)
+                {listing.reviewCount ? `${listing.rating.toFixed(1)} (${listing.reviewCount} đánh giá)` : 'Chưa có đánh giá'}
               </span>
               <span className="inline-flex items-center gap-1 text-ink-muted">
                 <MapPin className="h-3.5 w-3.5 text-forest-600" aria-hidden="true" />
@@ -359,8 +335,13 @@ export function BookingModal({
                   <input
                     id="bk-in"
                     type="date"
+                    required min={todayInVietnam()}
                     value={checkIn}
-                    onChange={(e) => setCheckIn(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value
+                      setCheckIn(next)
+                      if (next && next >= checkOut) setCheckOut(addDays(next, 1))
+                    }}
                     className="mt-1 min-h-[44px] w-full rounded-xl border border-forest-900/15 bg-white px-3 text-sm font-semibold"
                   />
                 </div>
@@ -371,8 +352,8 @@ export function BookingModal({
                   <input
                     id="bk-out"
                     type="date"
-                    min={checkIn}
-                    value={checkOut}
+                    required min={addDays(departure, 1)} disabled={fixedNights !== null}
+                    value={effectiveCheckOut}
                     onChange={(e) => setCheckOut(e.target.value)}
                     className="mt-1 min-h-[44px] w-full rounded-xl border border-forest-900/15 bg-white px-3 text-sm font-semibold"
                   />
@@ -386,11 +367,12 @@ export function BookingModal({
                   </label>
                   <select
                     id="bk-guests"
+                    disabled={lockedGuests !== null}
                     value={guests}
                     onChange={(e) => setGuests(Number(e.target.value))}
                     className="mt-1 min-h-[44px] w-full rounded-xl border border-forest-900/15 bg-white px-3 text-sm font-semibold"
                   >
-                    {[1, 2, 3, 4, 5, 6, 8, 10].map((n) => (
+                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
                       <option key={n} value={n}>
                         {n} khách
                       </option>
@@ -403,6 +385,7 @@ export function BookingModal({
                   </label>
                   <select
                     id="bk-city"
+                    disabled={lockedCity !== null}
                     value={pickupCity}
                     onChange={(e) => setPickupCity(e.target.value)}
                     className="mt-1 min-h-[44px] w-full rounded-xl border border-forest-900/15 bg-white px-3 text-sm font-semibold"
@@ -431,7 +414,7 @@ export function BookingModal({
                     </span>
                   </label>
                 )}
-                {listing.category !== 'motorbike' && (
+                {listing.category !== 'motorbike' && offer.kind !== 'plan' && (
                   <label className="flex cursor-pointer items-center justify-between gap-2">
                     <span className="flex items-center gap-2 font-semibold text-ink">
                       <input
@@ -456,6 +439,7 @@ export function BookingModal({
                 ref={nameRef}
                 id="bk-name"
                 name="customerName"
+                maxLength={100}
                 type="text"
                 autoComplete="name"
                 enterKeyHint="next"
@@ -491,6 +475,7 @@ export function BookingModal({
                 ref={phoneRef}
                 id="bk-phone"
                 name="phone"
+                maxLength={25}
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
@@ -529,6 +514,7 @@ export function BookingModal({
               </label>
               <textarea
                 id="bk-note"
+                maxLength={1000}
                 name="note"
                 rows={2}
                 value={note}
@@ -575,18 +561,23 @@ export function BookingModal({
                 )}
               </div>
               <div className="mt-3 flex items-baseline justify-between border-t border-forest-900/12 pt-2.5">
-                <span className="text-sm font-extrabold text-ink">Tổng tạm tính</span>
-                <span className="tabular-nums font-mono text-xl font-black text-forest-800">
+                <span className="text-sm font-semibold text-ink">Tổng tạm tính</span>
+                <span className="tabular-nums break-all font-mono text-lg font-semibold text-forest-800">
                   {formatVnd(pricing.total)}
                 </span>
               </div>
             </div>
 
+            <p className="text-xs text-ink-muted">
+              Thông tin liên hệ được dùng để xử lý yêu cầu. Xem <a className="underline" href="/quyen-rieng-tu" target="_blank" rel="noopener">chính sách quyền riêng tư</a>.
+            </p>
+            {submitError && <p role="alert" className="text-sm font-semibold text-rose-800">{submitError}</p>}
             <button
               type="submit"
-              className="inline-flex min-h-[50px] w-full items-center justify-center rounded-full bg-sunset-500 px-6 text-sm font-extrabold text-white shadow-[0_10px_24px_rgba(249,115,22,0.3)] transition-colors hover:bg-sunset-600"
+              disabled={busy}
+              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-sunset-500 px-6 text-sm font-semibold text-white transition-colors hover:bg-sunset-600"
             >
-              Gửi yêu cầu giữ chỗ · {formatVnd(pricing.total)}
+              {busy ? 'Đang lưu yêu cầu…' : `Gửi yêu cầu giữ chỗ · ${formatVnd(pricing.total)}`}
             </button>
 
             <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-ink-muted">

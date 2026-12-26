@@ -15,8 +15,8 @@ export function Footer({
   onNavigate,
 }: FooterProps) {
   return (
-    <footer className="relative z-10 border-t border-white/10 bg-[#0d2b1f] text-forest-100">
-      <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6 lg:px-10">
+    <footer className="relative z-10 border-t border-white/10 bg-[#123a2a] text-forest-100">
+      <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6 lg:px-10">
         {/* Compact Single-Row Responsive Footer */}
         <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[1.3fr_1fr_1fr_auto]">
           {/* Brand + Compact Contact */}
@@ -24,7 +24,7 @@ export function Footer({
             <button
               type="button"
               onClick={() => onNavigate('/')}
-              className="flex items-center gap-2 text-left"
+              className="flex items-center gap-2.5 text-left"
             >
               <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-forest-800 text-[11px] font-extrabold text-white">
                 BM
@@ -33,10 +33,10 @@ export function Footer({
                 BảnMây <span className="text-sunset-400">Travel</span>
               </span>
             </button>
-            <p className="mt-2 max-w-xs text-xs leading-relaxed text-forest-200/80">
+            <p className="mt-2.5 max-w-xs text-xs leading-relaxed text-white/65">
               Xe cabin đêm, homestay view biển mây, thuê xe máy &amp; lịch trình săn mây Tà Xùa · Y Tý · Mù Cang Chải · Hà Giang.
             </p>
-            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-forest-200/85">
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/75">
               <a href="tel:0357452952" className="tabular-nums inline-flex min-h-[28px] items-center gap-1 py-0.5 hover:text-white">
                 <Phone className="h-3.5 w-3.5 text-sunrise" aria-hidden="true" />
                 0357 452 952
@@ -50,8 +50,8 @@ export function Footer({
 
           {/* Compact Nav Column 1 */}
           <div>
-            <div className="text-xs font-bold tracking-wider text-white uppercase">Khám phá</div>
-            <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-forest-200/85">
+            <div className="text-xs font-semibold text-white">Khám phá</div>
+            <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-white/70">
               <li>
                 <button type="button" onClick={() => onNavigate('/xe-cabin')} className="inline-flex min-h-[28px] items-center py-0.5 hover:text-white">
                   Xe cabin đêm
@@ -82,11 +82,11 @@ export function Footer({
 
           {/* Compact Nav Column 2 */}
           <div>
-            <div className="text-xs font-bold tracking-wider text-white uppercase">Tiện ích</div>
-            <ul className="mt-2 space-y-0.5 text-xs text-forest-200/85">
+            <div className="text-xs font-semibold text-white">Tiện ích</div>
+            <ul className="mt-2 space-y-0.5 text-xs text-white/70">
               <li>
                 <button type="button" onClick={onOpenWeather} className="inline-flex min-h-[28px] items-center py-0.5 hover:text-white">
-                  Dự báo biển mây 7 ngày
+                  Mô phỏng biển mây
                 </button>
               </li>
               <li>
@@ -102,29 +102,29 @@ export function Footer({
               <li>
                 <button
                   type="button"
-                  onClick={() => onNavigate('/admin')}
-                  className="inline-flex min-h-[28px] items-center py-0.5 font-semibold text-sunrise hover:text-white"
+                  onClick={() => onNavigate('/quyen-rieng-tu')}
+                  className="inline-flex min-h-[28px] items-center py-0.5 font-medium text-sunrise hover:text-white"
                 >
-                  Quản trị Admin →
+                  Quyền riêng tư
                 </button>
               </li>
             </ul>
           </div>
 
-          {/* Compact Liquid Glass Trust Pill */}
-          <div className="bm-glass-dark rounded-2xl p-3.5 text-xs md:max-w-[220px]">
-            <div className="flex items-center gap-1.5 font-bold text-sunrise">
+          {/* Compact Trust Note */}
+          <div className="rounded-xl border border-white/12 bg-white/4 p-3.5 text-xs md:max-w-[220px]">
+            <div className="flex items-center gap-1.5 font-semibold text-sunrise">
               <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Giữ chỗ 0đ cọc trước</span>
             </div>
-            <p className="mt-1 leading-relaxed text-forest-100/80">
+            <p className="mt-1 leading-relaxed text-white/70">
               Kiểm tra phòng &amp; khoang cabin thực tế, xác nhận xong mới thanh toán.
             </p>
           </div>
         </div>
 
         {/* Slim Bottom Bar */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4 text-[11px] text-forest-200/70">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4 text-[11px] text-white/55">
           <span>© 2026 BảnMây Travel · Hành trình săn mây vùng cao Việt Nam.</span>
           <span className="inline-flex items-center gap-1">
             <MapPin className="h-3 w-3 text-sunrise" aria-hidden="true" />

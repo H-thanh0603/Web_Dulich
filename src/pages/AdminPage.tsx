@@ -5,15 +5,16 @@ import {
   CheckCircle2,
   CloudSun,
   Download,
+  LogOut,
   MessageSquare,
   Package,
   Plus,
   RotateCcw,
   Search,
-  ShieldCheck,
   Trash2,
   TrendingUp,
 } from 'lucide-react'
+import { addDays, todayInVietnam } from '../data/booking'
 import {
   formatVnd,
   type BookingRecord,
@@ -29,10 +30,10 @@ interface AdminPageProps {
   destinations: DestinationInfo[]
   reviews: TravelerReview[]
   onUpdateBookingStatus: (code: string, status: BookingRecord['status']) => void
-  onCreateBooking: (record: BookingRecord) => void
+  onCreateBooking: (record: Omit<BookingRecord, 'code' | 'createdAt'>) => Promise<boolean>
   onDeleteBooking: (code: string) => void
   onUpdateListing: (id: string, patch: Partial<Pick<TravelListing, 'price' | 'roomsLeft' | 'badge'>>) => void
-  onAddListing: (listing: TravelListing) => void
+  onAddListing: (listing: TravelListing) => Promise<boolean>
   onDeleteListing: (id: string) => void
   onUpdateDestinationWeather: (
     id: DestinationId,
@@ -46,7 +47,9 @@ interface AdminPageProps {
   ) => void
   onReplyReview: (reviewId: string, reply: string) => void
   onDeleteReview: (reviewId: string) => void
-  onResetAllData: () => void
+  onPublishReview: (id: string) => void
+  onRefresh: () => void
+  onLogout: () => void
   onOpenWeatherRadar: (destId: DestinationId) => void
 }
 
@@ -71,10 +74,10 @@ const LOCAL_GALLERY_CHOICES = [
 ]
 
 const STATUS_BADGE_MAP: Record<BookingRecord['status'], string> = {
-  'Đã xác nhận': 'border-emerald-600/25 bg-emerald-50 text-emerald-800',
-  'Đang giữ chỗ': 'border-amber-500/30 bg-amber-50 text-amber-800',
-  'Đã tiếp nhận': 'border-sky-500/25 bg-sky-50 text-sky-800',
-  'Đã huỷ': 'border-rose-500/25 bg-rose-50 text-rose-800',
+  'Đã xác nhận': 'border-forest-600/25 bg-forest-50 text-forest-800',
+  'Đang giữ chỗ': 'border-sunset-400/35 bg-sunset-50 text-sunset-700',
+  'Đã tiếp nhận': 'border-rule bg-parchment text-ink',
+  'Đã huỷ': 'border-rose-600/25 bg-rose-50 text-rose-800',
 }
 
 const COLLATOR = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' })
@@ -93,7 +96,9 @@ export function AdminPage({
   onUpdateDestinationWeather,
   onReplyReview,
   onDeleteReview,
-  onResetAllData,
+  onPublishReview,
+  onRefresh,
+  onLogout,
   onOpenWeatherRadar,
 }: AdminPageProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('bookings')
@@ -114,12 +119,13 @@ export function AdminPage({
     serviceTitle: listings[0]?.title ?? 'Combo Săn Mây 2N1Đ',
     destinationName: 'Tà Xùa',
     pickupCity: 'Hà Nội',
-    checkIn: new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10),
+    checkIn: addDays(todayInVietnam(), 3),
     guests: 2,
     totalPrice: 1850000,
     note: '',
   }))
 
+  const [saving, setSaving] = useState(false)
   const tableRef = useRef<HTMLTableElement>(null)
 
   // Listings tab state
@@ -233,14 +239,9 @@ export function AdminPage({
     const payload = {
       exportedAt: new Date().toISOString(),
       bookings,
-      listingsCount: listings.length,
-      destinations: destinations.map((d) => ({
-        id: d.id,
-        name: d.name,
-        currentTemp: d.currentTemp,
-        cloudIndex: d.cloudIndex,
-        bestSpotToday: d.bestSpotToday,
-      })),
+      listings,
+      destinations,
+      reviews,
     }
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
@@ -251,38 +252,29 @@ export function AdminPage({
     URL.revokeObjectURL(url)
   }
 
-  const handleCreateManualBooking = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!newBookingForm.customerName.trim() || !newBookingForm.phone.trim()) return
-    const checkOutDate = new Date(newBookingForm.checkIn)
-    checkOutDate.setDate(checkOutDate.getDate() + 1)
-    const code = `BM-${Math.floor(100000 + Math.random() * 900000)}`
-    onCreateBooking({
-      code,
-      createdAt: new Date().toLocaleDateString('vi-VN'),
-      serviceTitle: newBookingForm.serviceTitle,
+  const handleCreateManualBooking = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (saving || !newBookingForm.checkIn) return
+    setSaving(true)
+    const saved = await onCreateBooking({
+      ...newBookingForm,
       categoryLabel: 'Đơn thủ công',
-      destinationName: newBookingForm.destinationName,
-      packageName: 'Xác nhận trực tiếp bởi Admin',
-      pickupCity: newBookingForm.pickupCity,
-      checkIn: newBookingForm.checkIn,
-      checkOut: checkOutDate.toISOString().slice(0, 10),
-      guests: newBookingForm.guests,
+      packageName: 'Theo thỏa thuận',
+      checkOut: addDays(newBookingForm.checkIn, 1),
       addMotorbike: false,
-      addCabinBus: true,
-      customerName: newBookingForm.customerName.trim(),
-      phone: newBookingForm.phone.trim(),
-      note: newBookingForm.note.trim(),
-      totalPrice: newBookingForm.totalPrice,
+      addCabinBus: false,
       status: 'Đã xác nhận',
     })
-    setShowNewBooking(false)
-    setNewBookingForm((prev) => ({ ...prev, customerName: '', phone: '', note: '' }))
+    setSaving(false)
+    if (saved) {
+      setShowNewBooking(false)
+      setNewBookingForm((prev) => ({ ...prev, customerName: '', phone: '', note: '' }))
+    }
   }
 
-  const handleCreateListing = (e: React.FormEvent) => {
+  const handleCreateListing = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!newListing.title.trim()) return
+    if (saving || !newListing.title.trim()) return
     const catLabels: Record<TravelListing['category'], string> = {
       combo: 'Combo săn mây',
       homestay: 'Homestay view mây',
@@ -318,58 +310,63 @@ export function AdminPage({
       ],
       coordinates: '21°16′B · 104°26′Đ',
     }
-    onAddListing(created)
-    setShowAddListing(false)
-    setNewListing((prev) => ({ ...prev, title: '' }))
+    setSaving(true)
+    const saved = await onAddListing(created)
+    setSaving(false)
+    if (saved) {
+      setShowAddListing(false)
+      setNewListing((prev) => ({ ...prev, title: '' }))
+    }
   }
 
   return (
-    <div className="min-h-dvh bg-[#f2f6f3] pt-[84px] pb-16 text-ink">
+    <div className="min-h-dvh bg-cloud pt-[84px] pb-16 text-ink">
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-10">
-        {/* Top Studio Header */}
-        <section className="bm-glass-light bm-liquid-sheen rounded-[28px] p-5 sm:p-7">
+        {/* Top Operations Header */}
+        <section className="rounded-2xl border border-rule bg-surface p-5 sm:p-7">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-forest-800/15 bg-forest-50 px-3 py-1 font-mono text-[11px] font-bold tracking-wider text-forest-800 uppercase">
-                <ShieldCheck className="h-3.5 w-3.5 text-sunset-600" aria-hidden="true" />
-                <span>BẢN MÂY ADMIN STUDIO · ĐỒNG BỘ TRỰC TIẾP</span>
-              </div>
-              <h1 className="mt-2.5 text-2xl font-black tracking-tight text-ink sm:text-3xl">
-                Quản trị vận hành <span className="text-forest-700">BảnMây Travel</span>
+              <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+                Quản trị vận hành BảnMây Travel
               </h1>
               <p className="mt-1 text-sm text-ink-muted">
                 Mọi thay đổi về đơn đặt, giá phòng, số lượng phòng trống, dự báo biển mây và phản hồi đánh giá đều cập nhật tức thì lên giao diện khách.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleExportJson}
-                className="bm-spring-btn inline-flex min-h-[40px] items-center gap-2 rounded-full border border-forest-900/12 bg-white px-4 text-xs font-bold text-forest-900 hover:bg-forest-50"
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-rule bg-cloud px-4 text-xs font-semibold text-ink transition-colors hover:bg-parchment"
               >
                 <Download className="h-3.5 w-3.5 text-forest-700" aria-hidden="true" />
-                <span>Xuất backup JSON</span>
+                <span>Xuất dữ liệu JSON</span>
               </button>
               <button
                 type="button"
-                onClick={onResetAllData}
-                className="bm-spring-btn inline-flex min-h-[40px] items-center gap-2 rounded-full border border-rose-500/20 bg-rose-50 px-4 text-xs font-bold text-rose-800 hover:bg-rose-100"
+                onClick={onRefresh}
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-rose-600/25 bg-rose-50 px-4 text-xs font-semibold text-rose-800 transition-colors hover:bg-rose-100"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Khôi phục dữ liệu mẫu</span>
+                <span>Làm mới dữ liệu</span>
+              </button>
+              <button type="button" onClick={onLogout}
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-rule px-4 text-xs font-semibold">
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                Đăng xuất
               </button>
             </div>
           </div>
 
-          {/* 4 Liquid Glass KPI Cards */}
+          {/* 4 Operational KPI Cards */}
           <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-white/85 bg-white/78 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]">
-              <div className="flex items-center justify-between text-xs font-semibold text-ink-muted">
-                <span>Doanh thu đơn hoạt động</span>
+            <div className="rounded-xl border border-rule bg-cloud/65 p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
+                <span>Giá trị đơn hoạt động</span>
                 <TrendingUp className="h-4 w-4 text-sunset-600" aria-hidden="true" />
               </div>
-              <div className="tabular-nums mt-2 font-mono text-2xl font-black text-forest-900">
+              <div className="tabular-nums mt-2 font-mono text-2xl font-semibold text-ink">
                 {formatVnd(metrics.totalRevenue)}
               </div>
               <div className="mt-1 text-[11px] text-ink-muted">
@@ -377,14 +374,14 @@ export function AdminPage({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-white/85 bg-white/78 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]">
-              <div className="flex items-center justify-between text-xs font-semibold text-ink-muted">
+            <div className="rounded-xl border border-rule bg-cloud/65 p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
                 <span>Đơn đặt chỗ</span>
                 <Package className="h-4 w-4 text-forest-700" aria-hidden="true" />
               </div>
-              <div className="tabular-nums mt-2 font-mono text-2xl font-black text-forest-900">
+              <div className="tabular-nums mt-2 font-mono text-2xl font-semibold text-ink">
                 {bookings.length}{' '}
-                <span className="text-xs font-bold text-emerald-700">
+                <span className="font-sans text-xs font-medium text-forest-700">
                   ({metrics.confirmedCount} đã chốt)
                 </span>
               </div>
@@ -393,25 +390,25 @@ export function AdminPage({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-white/85 bg-white/78 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]">
-              <div className="flex items-center justify-between text-xs font-semibold text-ink-muted">
-                <span>Dịch vụ & Quỹ phòng</span>
+            <div className="rounded-xl border border-rule bg-cloud/65 p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
+                <span>Dịch vụ &amp; Quỹ phòng</span>
                 <Building2 className="h-4 w-4 text-forest-700" aria-hidden="true" />
               </div>
-              <div className="tabular-nums mt-2 font-mono text-2xl font-black text-forest-900">
+              <div className="tabular-nums mt-2 font-mono text-2xl font-semibold text-ink">
                 {listings.length} mục
               </div>
               <div className="mt-1 text-[11px] text-ink-muted">
-                Tổng cộng {metrics.totalRooms} phòng / suất còn trống
+                Tổng sức chứa {metrics.totalRooms} phòng / suất
               </div>
             </div>
 
-            <div className="rounded-2xl border border-forest-800/15 bg-forest-900 p-4 text-white shadow-sm">
-              <div className="flex items-center justify-between text-xs font-semibold text-forest-100/80">
+            <div className="rounded-xl border border-forest-800 bg-forest-800 p-4 text-white">
+              <div className="flex items-center justify-between text-xs font-medium text-white/75">
                 <span>Chỉ số biển mây 4 vùng</span>
                 <CloudSun className="h-4 w-4 text-sunrise" aria-hidden="true" />
               </div>
-              <div className="tabular-nums mt-2 font-mono text-2xl font-black text-sunrise">
+              <div className="tabular-nums mt-2 font-mono text-2xl font-semibold text-sunrise">
                 TB {metrics.avgCloud}%
               </div>
               <div className="mt-1 flex items-center justify-between text-[11px] text-forest-100/80">
@@ -449,10 +446,10 @@ export function AdminPage({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
-                className={`bm-spring-btn inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-full px-4 text-xs font-bold transition-colors ${
+                className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg px-4 text-xs font-semibold transition-colors ${
                   active
-                    ? 'bg-forest-800 text-white shadow-sm'
-                    : 'bm-glass-light text-ink hover:text-forest-800'
+                    ? 'bg-forest-800 text-surface'
+                    : 'border border-rule bg-surface text-ink hover:bg-parchment'
                 }`}
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
@@ -464,7 +461,7 @@ export function AdminPage({
 
         {/* TAB 1: BOOKINGS MANAGEMENT */}
         {activeTab === 'bookings' && (
-          <section className="bm-glass-light mt-5 rounded-[26px] p-5 sm:p-6">
+          <section className="mt-5 rounded-2xl border border-rule bg-surface p-5 sm:p-6">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div className="flex flex-1 flex-wrap items-center gap-2">
                 <div className="relative min-w-[220px] flex-1 max-w-sm">
@@ -478,7 +475,7 @@ export function AdminPage({
                     onChange={(e) => setBookingSearch(e.target.value)}
                     placeholder="Tìm mã BM, tên khách, SĐT..."
                     aria-label="Tìm kiếm đơn đặt"
-                    className="h-10 w-full rounded-full border border-forest-900/12 bg-white pr-4 pl-10 text-xs font-medium text-ink"
+                    className="h-10 w-full rounded-lg border border-rule bg-cloud/70 pr-4 pl-10 text-xs font-medium text-ink"
                   />
                 </div>
 
@@ -488,7 +485,7 @@ export function AdminPage({
                   onChange={(e) =>
                     setStatusFilter(e.target.value as 'all' | BookingRecord['status'])
                   }
-                  className="h-10 rounded-full border border-forest-900/12 bg-white px-4 text-xs font-bold text-ink"
+                  className="h-10 rounded-lg border border-rule bg-cloud/70 px-3.5 text-xs font-semibold text-ink"
                 >
                   <option value="all">Tất cả trạng thái</option>
                   {BOOKING_STATUSES.map((st) => (
@@ -502,7 +499,7 @@ export function AdminPage({
               <button
                 type="button"
                 onClick={() => setShowNewBooking((v) => !v)}
-                className="bm-spring-btn inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-sunset-500 px-4 text-xs font-extrabold text-white hover:bg-sunset-600"
+                className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-sunset-500 px-4 text-xs font-semibold text-white transition-colors hover:bg-sunset-600"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>{showNewBooking ? 'Đóng form tạo đơn' : 'Tạo đơn thủ công'}</span>
@@ -581,7 +578,7 @@ export function AdminPage({
                   Tổng tiền (VNĐ)
                   <input
                     type="number"
-                    step={1000}
+                    step={1}
                     min={100000}
                     value={newBookingForm.totalPrice}
                     onChange={(e) =>
@@ -607,7 +604,7 @@ export function AdminPage({
                       className="h-10 flex-1 rounded-xl border border-forest-900/15 bg-white px-3 text-xs font-medium text-ink"
                     />
                     <button
-                      type="submit"
+                      type="submit" disabled={saving}
                       className="h-10 shrink-0 rounded-xl bg-forest-800 px-4 text-xs font-extrabold text-white hover:bg-forest-700"
                     >
                       Lưu đơn
@@ -796,7 +793,10 @@ export function AdminPage({
                             className={`rounded-full border px-3 py-1.5 text-[11px] font-bold ${STATUS_BADGE_MAP[b.status]}`}
                           >
                             {BOOKING_STATUSES.map((st) => (
-                              <option key={st} value={st}>
+                              <option key={st} value={st} disabled={
+                                (b.status === 'Đã huỷ' && st !== b.status)
+                                || (b.status === 'Đã xác nhận' && st !== b.status && st !== 'Đã huỷ')
+                              }>
                                 {st}
                               </option>
                             ))}
@@ -927,7 +927,7 @@ export function AdminPage({
                   Giá niêm yết (VNĐ)
                   <input
                     type="number"
-                    step={1000}
+                    step={1}
                     min={100000}
                     value={newListing.price}
                     onChange={(e) =>
@@ -981,7 +981,7 @@ export function AdminPage({
                       className="h-10 flex-1 rounded-xl border border-forest-900/15 bg-white px-3 text-xs font-medium text-ink"
                     />
                     <button
-                      type="submit"
+                      type="submit" disabled={saving}
                       className="h-10 shrink-0 rounded-xl bg-sunset-500 px-5 text-xs font-extrabold text-white hover:bg-sunset-600"
                     >
                       Đăng lên trang khách
@@ -1028,20 +1028,23 @@ export function AdminPage({
                         <span>Giá:</span>
                         <input
                           type="number"
-                          step={1000}
+                          step={1}
                           min={50000}
-                          value={item.price}
-                          onChange={(e) =>
-                            onUpdateListing(item.id, {
-                              price: Math.max(50000, Number(e.target.value) || 0),
-                            })
-                          }
+                          key={item.price}
+                          defaultValue={item.price}
+                          onBlur={(event) => {
+                            const price = event.target.valueAsNumber
+                            if (!event.target.validity.valid || !Number.isInteger(price)) {
+                              event.target.value = String(item.price)
+                            } else if (price !== item.price) onUpdateListing(item.id, { price })
+                          }}
+                          onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur() }}
                           className="tabular-nums h-8 w-28 rounded-lg border border-forest-900/15 bg-white px-2 font-mono text-xs font-bold text-forest-900"
                         />
                       </label>
 
                       <div className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-muted">
-                        <span>Trống:</span>
+                        <span>Sức chứa:</span>
                         <button
                           type="button"
                           onClick={() =>
@@ -1113,13 +1116,14 @@ export function AdminPage({
 
                   <div className="mt-4 grid grid-cols-2 gap-3">
                     <label className="text-[11px] font-semibold text-forest-100/85">
-                      Nhiệt độ hiện tại (°C)
+                      Nhiệt độ mô phỏng (°C)
                       <input
                         type="number"
                         min={-2}
                         max={35}
-                        value={dest.currentTemp}
-                        onChange={(e) =>
+                        key={dest.currentTemp}
+                        defaultValue={dest.currentTemp}
+                        onBlur={(e) =>
                           onUpdateDestinationWeather(dest.id, {
                             currentTemp: Number(e.target.value),
                           })
@@ -1129,13 +1133,14 @@ export function AdminPage({
                     </label>
 
                     <label className="text-[11px] font-semibold text-forest-100/85">
-                      Xác suất biển mây hôm nay ({dest.cloudIndex}%)
+                      Xác suất biển mây mô phỏng ({dest.cloudIndex}%)
                       <input
                         type="range"
                         min={20}
                         max={100}
-                        value={dest.cloudIndex}
-                        onChange={(e) => {
+                        key={dest.cloudIndex}
+                        defaultValue={dest.cloudIndex}
+                        onBlur={(e) => {
                           const v = Number(e.target.value)
                           onUpdateDestinationWeather(dest.id, {
                             cloudIndex: v,
@@ -1151,8 +1156,9 @@ export function AdminPage({
                     Điểm săn mây đẹp nhất hôm nay
                     <input
                       type="text"
-                      value={dest.bestSpotToday}
-                      onChange={(e) =>
+                      key={dest.bestSpotToday}
+                      defaultValue={dest.bestSpotToday}
+                      onBlur={(e) =>
                         onUpdateDestinationWeather(dest.id, { bestSpotToday: e.target.value })
                       }
                       className="mt-1 h-9 w-full rounded-xl border border-white/20 bg-black/30 px-3 text-xs font-semibold text-white"
@@ -1163,8 +1169,9 @@ export function AdminPage({
                     Gợi ý săn mây hiển thị trong Radar
                     <input
                       type="text"
-                      value={dest.forecast[0]?.tip ?? ''}
-                      onChange={(e) =>
+                      key={dest.forecast[0]?.tip}
+                      defaultValue={dest.forecast[0]?.tip ?? ''}
+                      onBlur={(e) =>
                         onUpdateDestinationWeather(dest.id, { day0Tip: e.target.value })
                       }
                       className="mt-1 h-9 w-full rounded-xl border border-white/20 bg-black/30 px-3 text-xs text-white"
@@ -1179,6 +1186,7 @@ export function AdminPage({
         {/* TAB 4: REVIEWS MODERATION */}
         {activeTab === 'reviews' && (
           <section className="bm-glass-light mt-5 space-y-3.5 rounded-[26px] p-5 sm:p-6">
+            {reviews.length === 0 && <p>Chưa có đánh giá.</p>}
             {reviews.map((rev) => {
               const draft = replyDrafts[rev.id] ?? rev.hostReply ?? ''
               return (
@@ -1194,6 +1202,7 @@ export function AdminPage({
                           {rev.rating.toFixed(1)}★ · {rev.tag}
                         </span>
                         <span className="text-[11px] text-ink-muted">{rev.date}</span>
+                        {rev.pending && <span className="text-xs text-sunset-800">Chờ duyệt</span>}
                       </div>
                       <p className="mt-1.5 text-xs leading-relaxed text-ink">{rev.content}</p>
                     </div>
@@ -1208,6 +1217,8 @@ export function AdminPage({
                   </div>
 
                   <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                    {rev.pending && <button type="button" onClick={() => onPublishReview(rev.id)}
+                      className="h-9 rounded-xl border border-rule px-4 text-xs font-bold">Duyệt đăng</button>}
                     <input
                       type="text"
                       value={draft}

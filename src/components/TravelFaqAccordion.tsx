@@ -77,7 +77,7 @@ export function TravelFaqAccordion() {
             Giải đáp nhanh trước chuyến đi
           </h2>
           <p className="mt-1.5 text-sm text-ink-muted sm:text-[15px]">
-            Mọi câu trả lời đều hỗ trợ tìm nhanh bằng <kbd className="rounded border border-forest-900/15 bg-white px-1.5 py-0.5 font-mono text-[11px] font-bold">Ctrl+F</kbd> ngay cả khi đang đóng.
+            Mọi câu trả lời đều hỗ trợ tìm nhanh bằng <kbd className="rounded border border-rule bg-surface px-1.5 py-0.5 font-mono text-[11px] font-medium">Ctrl+F</kbd> ngay cả khi đang đóng.
           </p>
         </div>
 
@@ -85,21 +85,21 @@ export function TravelFaqAccordion() {
           type="button"
           onClick={handleToggleAll}
           aria-expanded={allExpanded}
-          className="bm-spring-btn inline-flex min-h-[40px] items-center gap-2 self-start rounded-full border border-forest-900/15 bg-white px-4 text-xs font-bold text-forest-800 shadow-xs hover:bg-forest-50 sm:self-auto"
+          className="inline-flex min-h-[40px] items-center gap-2 self-start rounded-lg border border-rule bg-surface px-4 text-xs font-semibold text-ink transition-colors hover:bg-parchment sm:self-auto"
         >
           <HelpCircle className="h-4 w-4 text-sunset-600" aria-hidden="true" />
           <span>{allExpanded ? 'Thu gọn tất cả' : 'Mở rộng tất cả'}</span>
         </button>
       </div>
 
-      <div className="bm-accordion mt-6 space-y-3">
+      <div className="bm-accordion mt-6 space-y-2.5">
         {FAQ_ITEMS.map((item, idx) => (
           <details
             key={item.q}
             open={idx === 0}
-            className="rounded-2xl border border-forest-900/10 bg-white shadow-[0_4px_16px_rgba(16,42,30,0.04)] transition-colors open:border-forest-600/30"
+            className="rounded-xl border border-rule bg-surface transition-colors open:border-forest-700/40"
           >
-            <summary className="bm-accordion-summary px-5 py-4 text-sm font-extrabold text-ink sm:text-[15px]">
+            <summary className="bm-accordion-summary px-5 py-4 text-sm font-semibold text-ink sm:text-[15px]">
               <span>{item.q}</span>
             </summary>
             <div className="px-5 pb-4 pl-11 text-sm leading-relaxed text-ink-muted">

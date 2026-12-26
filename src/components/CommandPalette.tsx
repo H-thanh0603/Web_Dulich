@@ -15,7 +15,6 @@ import {
 import {
   CHECKIN_SPOTS,
   DESTINATIONS,
-  TRAVEL_LISTINGS,
   formatVnd,
   type DestinationId,
   type TravelListing,
@@ -24,6 +23,7 @@ import type { AppRoute } from './Navbar'
 import { ModalDialog } from './ModalDialog'
 
 interface CommandPaletteProps {
+  catalogListings: TravelListing[]
   open: boolean
   onClose: () => void
   onNavigate: (route: AppRoute) => void
@@ -44,6 +44,7 @@ interface PaletteEntry {
 }
 
 export function CommandPalette({
+  catalogListings,
   open,
   onClose,
   onNavigate,
@@ -65,12 +66,11 @@ export function CommandPalette({
       { id: 'p-bike', group: 'Trang dịch vụ', title: 'Thuê Xe Máy Địa Hình', subtitle: 'Honda Wave · Yamaha PG-1 · XR150L · Thông số đèo dốc', icon: Bike, run: () => onNavigate('/thue-xe-may') },
       { id: 'p-map', group: 'Trang dịch vụ', title: 'Bản Đồ Biển Mây & Lập Lịch Trình', subtitle: 'Kéo độ cao mây 1.200–2.400m · Dự toán chi phí', icon: Mountain, run: () => onNavigate('/ban-do-may') },
       { id: 'p-journal', group: 'Trang dịch vụ', title: 'Cẩm Nang & Hành Trang', subtitle: 'Hướng la bàn 4 cung · Checklist đồ đi · Bài viết', icon: Compass, run: () => onNavigate('/cam-nang') },
-      { id: 'p-admin', group: 'Quản trị hệ thống', title: 'BảnMây Admin Studio (/admin)', subtitle: 'Quản lý đơn đặt, giá phòng, radar mây & phản hồi khách', icon: PackageSearch, run: () => onNavigate('/admin') },
     ]
 
     const tools: PaletteEntry[] = [
-      { id: 't-weather', group: 'Tiện ích nhanh', title: 'Mở Radar Dự báo Biển Mây 7 Ngày', subtitle: 'Xác suất mây, nhiệt độ, gió & bình minh', icon: CloudSun, run: onOpenWeather },
-      { id: 't-lookup', group: 'Tiện ích nhanh', title: 'Tra cứu đơn đặt (Mã BM-...)', subtitle: 'Kiểm tra tình trạng giữ chỗ theo mã hoặc SĐT', icon: PackageSearch, run: onOpenLookup },
+      { id: 't-weather', group: 'Tiện ích nhanh', title: 'Mô phỏng biển mây', subtitle: 'Xác suất mây, nhiệt độ, gió & bình minh', icon: CloudSun, run: onOpenWeather },
+      { id: 't-lookup', group: 'Tiện ích nhanh', title: 'Tra cứu đơn đặt (Mã BM-...)', subtitle: 'Tra cứu bằng mã đơn và số điện thoại', icon: PackageSearch, run: onOpenLookup },
       { id: 't-curtain', group: 'Tiện ích nhanh', title: 'Phát lại màn mở đầu vén mây', subtitle: 'Chạy lại hiệu ứng mây phủ và tách mở', icon: Sparkles, run: onReplayCurtain },
     ]
 
@@ -78,7 +78,7 @@ export function CommandPalette({
       id: `d-${d.id}`,
       group: 'Chuyển vùng cao',
       title: `${d.name} · ${d.province}`,
-      subtitle: `${d.coords} · Hiện ${d.currentTemp}°C · Mây ${d.cloudIndex}%`,
+      subtitle: `${d.coords} · Mô phỏng ${d.currentTemp}°C · Mây ${d.cloudIndex}%`,
       icon: MapPin,
       run: () => {
         onNavigate('/')
@@ -86,7 +86,7 @@ export function CommandPalette({
       },
     }))
 
-    const listings: PaletteEntry[] = TRAVEL_LISTINGS.map((l) => ({
+    const listings: PaletteEntry[] = catalogListings.map((l) => ({
       id: `l-${l.id}`,
       group: 'Homestay, Combo & Dịch vụ',
       title: l.title,
@@ -105,7 +105,7 @@ export function CommandPalette({
     }))
 
     return [...pages, ...tools, ...dests, ...listings, ...spots]
-  }, [onNavigate, onOpenLookup, onOpenWeather, onReplayCurtain, onSelectDestination, onSelectListing])
+  }, [catalogListings, onNavigate, onOpenLookup, onOpenWeather, onReplayCurtain, onSelectDestination, onSelectListing])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()

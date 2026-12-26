@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import {
-  CheckCircle2,
   Clock,
   Heart,
-  PackageSearch,
   ShieldCheck,
   Star,
   Trash2,
@@ -11,142 +9,72 @@ import {
 import {
   DESTINATIONS,
   formatVnd,
-  type BookingRecord,
   type DestinationId,
   type JournalArticle,
   type TravelerReview,
   type TravelListing,
 } from '../data/travelData'
+import { api } from '../data/api'
+import type { PublicBooking } from '../data/booking'
 import { ModalDialog } from './ModalDialog'
 
-/* 1. ORDER LOOKUP DIALOG */
 interface OrderLookupModalProps {
   open: boolean
   onClose: () => void
-  bookings: BookingRecord[]
   initialQuery?: string
+  initialPhone?: string
 }
 
-export function OrderLookupModal({
-  open,
-  onClose,
-  bookings,
-  initialQuery = '',
-}: OrderLookupModalProps) {
-  const [query, setQuery] = useState(initialQuery)
-  const cleanQuery = query.trim().toLowerCase()
+export function OrderLookupModal({ open, onClose, initialQuery = '', initialPhone = '' }: OrderLookupModalProps) {
+  const [code, setCode] = useState(initialQuery)
+  const [phone, setPhone] = useState(initialPhone)
+  const [order, setOrder] = useState<PublicBooking | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
-  const matches = bookings.filter(
-    (b) =>
-      !cleanQuery ||
-      b.code.toLowerCase().includes(cleanQuery) ||
-      b.phone.replace(/\s+/g, '').includes(cleanQuery) ||
-      b.customerName.toLowerCase().includes(cleanQuery),
-  )
+  const lookup = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setBusy(true)
+    setOrder(null)
+    setError('')
+    try {
+      setOrder(await api.lookup(code.trim(), phone.trim()))
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Không tra cứu được đơn.')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
-    <ModalDialog
-      open={open}
-      onClose={onClose}
-      title="Tra cứu đơn đặt dịch vụ"
-      subtitle="Nhập mã đơn BM-... hoặc số điện thoại để xem trạng thái giữ chỗ trực tiếp"
-      headerBadge="TRA CỨU ĐƠN HÀNG"
-      size="md"
-    >
-      <div className="mb-4 flex gap-2">
-        <label htmlFor="lookup-input" className="sr-only">
-          Mã đơn hoặc số điện thoại
+    <ModalDialog open={open} onClose={onClose} title="Tra cứu đơn đặt dịch vụ"
+      subtitle="Nhập mã đơn và số điện thoại đã dùng khi đặt." size="md">
+      <form onSubmit={(event) => void lookup(event)} className="space-y-3">
+        <label className="block text-sm font-semibold">
+          Mã đơn
+          <input type="text" required maxLength={35} autoComplete="off" value={code} disabled={busy}
+            onChange={(event) => { setCode(event.target.value); setOrder(null); setError('') }}
+            className="mt-1 block min-h-[44px] w-full rounded-xl border border-rule px-3" />
         </label>
-        <input
-          id="lookup-input"
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Nhập mã BM-2026-1024 hoặc SĐT..."
-          autoCorrect="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          className="min-h-[46px] flex-1 rounded-xl border border-forest-900/18 bg-cloud px-4 text-sm font-semibold"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery('')}
-            className="min-h-[46px] rounded-xl border border-forest-900/12 px-4 text-xs font-bold text-ink-muted hover:bg-cloud"
-          >
-            Xóa lọc
-          </button>
-        )}
-      </div>
-
-      {matches.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-forest-900/15 bg-cloud/60 p-8 text-center">
-          <PackageSearch className="mx-auto h-8 w-8 text-forest-500" aria-hidden="true" />
-          <p className="mt-2 text-sm font-bold text-ink">Không tìm thấy đơn phù hợp</p>
-          <p className="mt-1 text-xs text-ink-muted">
-            Thử mã mẫu <strong className="font-mono text-forest-800">BM-2026-1024</strong> hoặc đặt mới một dịch vụ trên trang.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3.5">
-          {matches.map((order) => {
-            const stepIndex =
-              order.status === 'Đã xác nhận' ? 2 : order.status === 'Đang giữ chỗ' ? 1 : 0
-            return (
-              <div
-                key={order.code}
-                className="rounded-2xl border border-forest-900/10 bg-white p-4 shadow-xs"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-forest-900/8 pb-3">
-                  <div>
-                    <span className="tabular-nums font-mono text-sm font-black text-forest-800">
-                      {order.code}
-                    </span>
-                    <span className="ml-2 text-xs text-ink-muted">{order.createdAt}</span>
-                  </div>
-                  <span className="rounded-full bg-forest-100 px-3 py-0.5 text-xs font-bold text-forest-800">
-                    {order.status}
-                  </span>
-                </div>
-
-                <div className="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-                  <div>
-                    <div className="font-bold text-ink">{order.serviceTitle}</div>
-                    <div className="text-ink-muted">{order.packageName}</div>
-                  </div>
-                  <div className="sm:text-right">
-                    <div className="tabular-nums font-mono text-base font-extrabold text-sunset-600">
-                      {formatVnd(order.totalPrice)}
-                    </div>
-                    <div className="tabular-nums text-ink-muted">
-                      {order.checkIn} → {order.checkOut} · {order.guests} khách
-                    </div>
-                  </div>
-                </div>
-
-                {/* 3-step Progress */}
-                <ol className="mt-4 grid grid-cols-3 gap-2 border-t border-forest-900/8 pt-3 text-[11px]">
-                  {['Đã tiếp nhận', 'Đang giữ chỗ', 'Đã xác nhận'].map((label, idx) => (
-                    <li
-                      key={label}
-                      className={`flex items-center gap-1.5 font-semibold ${
-                        idx <= stepIndex ? 'text-forest-800' : 'text-ink-muted/60'
-                      }`}
-                    >
-                      <CheckCircle2
-                        className={`h-3.5 w-3.5 shrink-0 ${
-                          idx <= stepIndex ? 'text-forest-600' : 'text-forest-200'
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span>{label}</span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            )
-          })}
-        </div>
+        <label className="block text-sm font-semibold">
+          Số điện thoại đặt chỗ
+          <input type="tel" required maxLength={25} autoComplete="tel" value={phone} disabled={busy}
+            onChange={(event) => { setPhone(event.target.value); setOrder(null); setError('') }}
+            className="mt-1 block min-h-[44px] w-full rounded-xl border border-rule px-3" />
+        </label>
+        <button type="submit" disabled={busy} className="rounded-xl bg-forest-800 px-4 py-2 text-sm font-bold text-white">
+          {busy ? 'Đang tra cứu…' : 'Tra cứu'}
+        </button>
+      </form>
+      {error && <p role="alert" className="mt-4 text-sm font-semibold text-rose-800">{error}</p>}
+      {order && (
+        <section aria-live="polite" className="mt-4 space-y-2 rounded-xl border border-rule bg-cloud p-4 text-sm">
+          <p className="break-all font-mono text-xs">{order.code}</p>
+          <p className="font-bold">{order.status}</p>
+          <p>{order.serviceTitle} · {order.packageName}</p>
+          <p>{order.checkIn} → {order.checkOut} · {order.guests} khách</p>
+          <p className="font-semibold">{formatVnd(order.totalPrice)}</p>
+        </section>
       )}
     </ModalDialog>
   )
@@ -240,7 +168,7 @@ export function WishlistModal({
 interface SubmitReviewModalProps {
   open: boolean
   onClose: () => void
-  onSubmitReview: (review: TravelerReview) => void
+  onSubmitReview: (review: Pick<TravelerReview, 'author' | 'destination' | 'rating' | 'content'>) => Promise<void>
 }
 
 export function SubmitReviewModal({
@@ -254,42 +182,24 @@ export function SubmitReviewModal({
   const [content, setContent] = useState('')
   const [error, setError] = useState('')
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
+  const [busy, setBusy] = useState(false)
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
     if (author.trim().length < 2 || content.trim().length < 15) {
       setError('Vui lòng nhập tên của bạn và nội dung chia sẻ tối thiểu 15 ký tự.')
       return
     }
-    const initials = author
-      .trim()
-      .split(/\s+/)
-      .slice(-2)
-      .map((w) => w[0]?.toUpperCase() ?? '')
-      .join('')
-    const now = new Date()
-    const date = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`
-    const destName = DESTINATIONS.find((d) => d.id === destination)?.name ?? 'Tà Xùa'
-
-    onSubmitReview({
-      id: `rev-${Date.now()}`,
-      author: author.trim(),
-      avatarInitials: initials || 'BM',
-      avatarBg: '#226e4b',
-      date,
-      tag: `${destName} · Trải nghiệm mới`,
-      rating,
-      ratingLabel: rating === 5 ? 'Tuyệt vời' : rating === 4 ? 'Rất tốt' : 'Hài lòng',
-      destination,
-      content: content.trim(),
-      photos: ['/images/hero-taxua.webp', '/images/exp-cafe-clouds.webp'],
-      hostReply:
-        'Cảm ơn bạn đã dành thời gian chia sẻ cảm nhận thực tế cùng cộng đồng BảnMây Travel!',
-    })
-    setAuthor('')
-    setContent('')
-    setRating(5)
+    setBusy(true)
     setError('')
-    onClose()
+    try {
+      await onSubmitReview({ author, destination, rating, content })
+      onClose()
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Chưa gửi được đánh giá.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -307,7 +217,7 @@ export function SubmitReviewModal({
             Tên hiển thị
           </label>
           <input
-            id="rev-author"
+            id="rev-author" maxLength={80}
             type="text"
             required
             value={author}
@@ -388,7 +298,7 @@ export function SubmitReviewModal({
         )}
 
         <button
-          type="submit"
+          type="submit" disabled={busy}
           className="min-h-[46px] w-full rounded-full bg-sunset-500 text-sm font-extrabold text-white hover:bg-sunset-600"
         >
           Đăng chia sẻ ngay

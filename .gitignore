@@ -25,3 +25,11 @@ dist-ssr
 
 # Local audit reports
 .auditkit-out
+
+# Local credentials and customer data
+.env
+.env.*
+.data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal

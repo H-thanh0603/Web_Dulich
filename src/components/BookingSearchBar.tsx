@@ -1,4 +1,5 @@
-import { Calendar, Compass, MapPin, Moon, Search, Users } from 'lucide-react'
+import { addDays, todayInVietnam } from '../data/booking'
+import { Calendar, Compass, MapPin, Search, Users } from 'lucide-react'
 import {
   DESTINATIONS,
   PICKUP_FARES,
@@ -10,7 +11,6 @@ export interface SearchFilters {
   service: ServiceCategory
   pickupCity: string
   destination: DestinationId
-  tripSlot: 'night' | 'morning'
   checkIn: string
   checkOut: string
   guests: number
@@ -27,7 +27,7 @@ const SERVICE_TABS: { id: ServiceCategory; label: string }[] = [
   { id: 'cabin', label: 'Xe cabin' },
   { id: 'homestay', label: 'Homestay' },
   { id: 'motorbike', label: 'Thuê xe máy' },
-  { id: 'tour', label: 'Tour bản địa' },
+  { id: 'tour', label: 'Tour' },
 ]
 
 export function BookingSearchBar({
@@ -41,17 +41,14 @@ export function BookingSearchBar({
   }
 
   return (
-    <div
-      className="bm-hero-in relative z-20 mx-auto -mt-[96px] max-w-[1240px] px-4 sm:px-6 lg:px-10"
-      style={{ '--d': '0.18s', '--dy': '12px' } as React.CSSProperties}
-    >
-      <search className="bm-glass-light bm-liquid-sheen block rounded-[26px] p-4 sm:p-5">
+    <div id="lich-trinh" className="bm-editorial-booking bm-editorial-width">
+      <search className="bm-editorial-search">
         <form onSubmit={handleSubmit} aria-label="Tìm kiếm dịch vụ du lịch vùng cao">
-          {/* Top Category Pill Tabs */}
+          {/* Top Category Tabs */}
           <div
-            role="tablist"
+            role="group"
             aria-label="Loại dịch vụ du lịch"
-            className="no-scrollbar mb-4 flex items-center gap-1.5 overflow-x-auto pb-1"
+            className="bm-editorial-search-tabs no-scrollbar"
           >
             {SERVICE_TABS.map((tab) => {
               const active = filters.service === tab.id
@@ -59,14 +56,9 @@ export function BookingSearchBar({
                 <button
                   key={tab.id}
                   type="button"
-                  role="tab"
-                  aria-selected={active}
+                  aria-pressed={active}
                   onClick={() => onChange({ ...filters, service: tab.id })}
-                  className={`bm-spring-btn min-h-[40px] shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-                    active
-                      ? 'bg-forest-800 text-white shadow-sm'
-                      : 'text-ink-muted hover:bg-white/75 hover:text-forest-800'
-                  }`}
+                  className="bm-editorial-search-tab"
                 >
                   {tab.label}
                 </button>
@@ -75,9 +67,9 @@ export function BookingSearchBar({
           </div>
 
           {/* Search Fields Grid */}
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-[1.15fr_1.05fr_1fr_1fr_0.75fr_auto]">
+          <div className="bm-editorial-search-fields">
             {/* Pickup City */}
-            <div className="flex flex-col justify-center rounded-2xl border border-white/80 bg-white/72 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition-colors focus-within:border-forest-600 focus-within:bg-white">
+            <div className="bm-editorial-search-field">
               <label
                 htmlFor="bm-pickup"
                 className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-muted"
@@ -100,58 +92,34 @@ export function BookingSearchBar({
               </select>
             </div>
 
-            {/* Destination OR Trip Slot */}
-            {filters.service === 'cabin' ? (
-              <div className="flex flex-col justify-center rounded-2xl border border-white/80 bg-white/72 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition-colors focus-within:border-forest-600 focus-within:bg-white">
-                <label
-                  htmlFor="bm-slot"
-                  className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-muted"
-                >
-                  <Moon className="h-3.5 w-3.5 text-sunset-600" aria-hidden="true" />
-                  <span>Chuyến xe đi</span>
-                </label>
-                <select
-                  id="bm-slot"
-                  name="tripSlot"
-                  value={filters.tripSlot}
-                  onChange={(e) =>
-                    onChange({ ...filters, tripSlot: e.target.value as 'night' | 'morning' })
-                  }
-                  className="mt-0.5 w-full bg-transparent text-sm font-bold text-ink focus:outline-none"
-                >
-                  <option value="night">Chuyến tối (21:00)</option>
-                  <option value="morning">Chuyến sáng (07:30)</option>
-                </select>
-              </div>
-            ) : (
-              <div className="flex flex-col justify-center rounded-2xl border border-white/80 bg-white/72 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition-colors focus-within:border-forest-600 focus-within:bg-white">
-                <label
-                  htmlFor="bm-dest"
-                  className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-muted"
-                >
-                  <Compass className="h-3.5 w-3.5 text-forest-600" aria-hidden="true" />
-                  <span>Vùng cao điểm đến</span>
-                </label>
-                <select
-                  id="bm-dest"
-                  name="destination"
-                  value={filters.destination}
-                  onChange={(e) =>
-                    onChange({ ...filters, destination: e.target.value as DestinationId })
-                  }
-                  className="mt-0.5 w-full bg-transparent text-sm font-bold text-ink focus:outline-none"
-                >
-                  {DESTINATIONS.map((dest) => (
-                    <option key={dest.id} value={dest.id}>
-                      {dest.name} · {dest.province}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+            {/* Destination */}
+            <div className="bm-editorial-search-field">
+              <label
+                htmlFor="bm-dest"
+                className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-muted"
+              >
+                <Compass className="h-3.5 w-3.5 text-forest-600" aria-hidden="true" />
+                <span>Vùng cao điểm đến</span>
+              </label>
+              <select
+                id="bm-dest"
+                name="destination"
+                value={filters.destination}
+                onChange={(e) =>
+                  onChange({ ...filters, destination: e.target.value as DestinationId })
+                }
+                className="mt-0.5 w-full bg-transparent text-sm font-bold text-ink focus:outline-none"
+              >
+                {DESTINATIONS.map((dest) => (
+                  <option key={dest.id} value={dest.id}>
+                    {dest.name} · {dest.province}
+                  </option>
+                ))}
+              </select>
+            </div>
 
             {/* Check-in Date */}
-            <div className="flex flex-col justify-center rounded-2xl border border-white/80 bg-white/72 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition-colors focus-within:border-forest-600 focus-within:bg-white">
+            <div className="bm-editorial-search-field">
               <label
                 htmlFor="bm-checkin"
                 className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-muted"
@@ -162,12 +130,12 @@ export function BookingSearchBar({
               <input
                 id="bm-checkin"
                 name="checkIn"
-                type="date"
+                type="date" required min={todayInVietnam()}
                 value={filters.checkIn}
                 onChange={(e) => {
                   const nextIn = e.target.value
-                  const nextOut =
-                    filters.checkOut && filters.checkOut > nextIn ? filters.checkOut : nextIn
+                  if (!nextIn) return
+                  const nextOut = filters.checkOut > nextIn ? filters.checkOut : addDays(nextIn, 1)
                   onChange({ ...filters, checkIn: nextIn, checkOut: nextOut })
                 }}
                 className="tabular-nums mt-0.5 w-full bg-transparent text-sm font-bold text-ink focus:outline-none"
@@ -175,7 +143,7 @@ export function BookingSearchBar({
             </div>
 
             {/* Check-out Date */}
-            <div className="flex flex-col justify-center rounded-2xl border border-white/80 bg-white/72 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition-colors focus-within:border-forest-600 focus-within:bg-white">
+            <div className="bm-editorial-search-field">
               <label
                 htmlFor="bm-checkout"
                 className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-muted"
@@ -187,7 +155,7 @@ export function BookingSearchBar({
                 id="bm-checkout"
                 name="checkOut"
                 type="date"
-                min={filters.checkIn}
+                required min={addDays(filters.checkIn, 1)} max={addDays(filters.checkIn, 30)}
                 value={filters.checkOut}
                 onChange={(e) => onChange({ ...filters, checkOut: e.target.value })}
                 className="tabular-nums mt-0.5 w-full bg-transparent text-sm font-bold text-ink focus:outline-none"
@@ -195,7 +163,7 @@ export function BookingSearchBar({
             </div>
 
             {/* Guests */}
-            <div className="flex flex-col justify-center rounded-2xl border border-white/80 bg-white/72 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition-colors focus-within:border-forest-600 focus-within:bg-white">
+            <div className="bm-editorial-search-field">
               <label
                 htmlFor="bm-guests"
                 className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-muted"
@@ -218,13 +186,13 @@ export function BookingSearchBar({
               </select>
             </div>
 
-            {/* Primary Sunset Orange Submit Button */}
+            {/* Primary Sunset Submit Button */}
             <button
               type="submit"
-              className="bm-cta-sheen inline-flex min-h-[56px] items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-sunset-500 px-6 text-sm font-bold text-white shadow-[0_8px_20px_rgba(249,115,22,0.32)] transition-colors hover:bg-sunset-600 active:translate-y-px"
+              className="bm-editorial-cta bm-editorial-search-submit"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
-              <span>Xem chỗ trống</span>
+              <span>Tìm chuyến đi</span>
             </button>
           </div>
         </form>
