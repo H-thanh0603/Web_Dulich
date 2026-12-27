@@ -1,6 +1,9 @@
-import type { CSSProperties } from 'react'
-import { ArrowDownRight, ArrowUpRight, CloudSun, MapPin } from 'lucide-react'
+import { lazy, Suspense, useState, type CSSProperties, type PointerEvent } from 'react'
+import { ArrowDownRight, ArrowUpRight, Box, CloudSun, Image, MapPin, Pause, Play } from 'lucide-react'
 import type { DestinationId, DestinationInfo } from '../data/travelData'
+import { DriftingCloudsLayer } from './CloudAtmosphere'
+
+const Cloud3DScene = lazy(() => import('./Cloud3DScene'))
 
 interface HeroSectionProps {
   destinations: DestinationInfo[]
@@ -26,14 +29,42 @@ export function HeroSection({
   onOpenCloudMap,
   lang,
 }: HeroSectionProps) {
+  const [cloudsPlaying, setCloudsPlaying] = useState(true)
+  const [view, setView] = useState<'3d' | 'photo' | 'unsupported'>('photo')
   const landscape = landscapes[activeDestination.id]
+
+  // Depth parallax: writes CSS vars directly, so pointer moves cause no re-render
+  const setDepth = (el: HTMLElement, x: number, y: number) => {
+    el.style.setProperty('--px', x.toFixed(3))
+    el.style.setProperty('--py', y.toFixed(3))
+  }
+  const handlePointerMove = (e: PointerEvent<HTMLElement>) => {
+    if (e.pointerType === 'touch') return
+    const rect = e.currentTarget.getBoundingClientRect()
+    setDepth(
+      e.currentTarget,
+      ((e.clientX - rect.left) / rect.width - 0.5) * 2,
+      ((e.clientY - rect.top) / rect.height - 0.5) * 2,
+    )
+  }
   const summary = activeDestination.id === 'taxua'
     ? 'Lên Tà Xùa bằng xe cabin đêm, thức dậy giữa biển mây và tự chọn những điểm dừng cho chuyến đi của mình.'
     : activeDestination.heroSubtitle
 
   return (
-    <section id="top" className="bm-editorial-hero" aria-label="Khám phá vùng cao">
-      <div className="bm-editorial-scenes" aria-hidden="true">
+    <section
+      id="top"
+      className="bm-editorial-hero bm-hero-3d-stage"
+      aria-label="Khám phá vùng cao"
+      onPointerMove={handlePointerMove}
+      onPointerLeave={(e) => setDepth(e.currentTarget, 0, 0)}
+    >
+      {/* the 3D canvas follows the mouse itself; CSS scaling would soften it */}
+      <div
+        className={view === '3d' ? 'bm-editorial-scenes' : 'bm-editorial-scenes bm-hero-layer bm-hero-layer-bg'}
+        data-view={view}
+        aria-hidden="true"
+      >
         {destinations.map((destination) => {
           const active = destination.id === activeDestination.id
           return (
@@ -51,9 +82,24 @@ export function HeroSection({
             />
           )
         })}
+        {view === '3d' && (
+          <Suspense fallback={null}>
+            <Cloud3DScene
+              playing={cloudsPlaying}
+              seed={destinations.findIndex((d) => d.id === activeDestination.id) * 17.3}
+              onUnavailable={() => setView('unsupported')}
+            />
+          </Suspense>
+        )}
       </div>
 
-      <div className="bm-editorial-hero-inner bm-editorial-width">
+      {view !== '3d' && (['far', 'mid', 'near'] as const).map((depth) => (
+        <div key={depth} className={`bm-hero-layer bm-hero-layer-${depth} pointer-events-none absolute inset-0`}>
+          <DriftingCloudsLayer playing={cloudsPlaying} depthFilter={depth} />
+        </div>
+      ))}
+
+      <div className="bm-editorial-hero-inner bm-editorial-width bm-hero-layer bm-hero-layer-copy">
         <div className="bm-editorial-main">
           <div className="bm-editorial-copy" key={activeDestination.id}>
             <p className="bm-editorial-location">
@@ -74,6 +120,28 @@ export function HeroSection({
                 {lang === 'vi' ? 'Bản đồ mây' : 'Cloud map'}
                 <ArrowUpRight size={18} aria-hidden="true" />
               </button>
+              <button
+                type="button"
+                onClick={() => setCloudsPlaying((v) => !v)}
+                className="bm-editorial-cta bm-editorial-cta-ghost motion-reduce:hidden"
+              >
+                {cloudsPlaying ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+                {cloudsPlaying
+                  ? lang === 'vi' ? 'Dừng mây' : 'Pause clouds'
+                  : lang === 'vi' ? 'Cho mây bay' : 'Play clouds'}
+              </button>
+              {view !== 'unsupported' && (
+                <button
+                  type="button"
+                  onClick={() => setView(view === '3d' ? 'photo' : '3d')}
+                  className="bm-editorial-cta bm-editorial-cta-ghost"
+                >
+                  {view === '3d' ? <Image size={16} aria-hidden="true" /> : <Box size={16} aria-hidden="true" />}
+                  {view === '3d'
+                    ? lang === 'vi' ? 'Ảnh thật' : 'Photo'
+                    : lang === 'vi' ? 'Cảnh 3D' : '3D view'}
+                </button>
+              )}
             </div>
           </div>
 

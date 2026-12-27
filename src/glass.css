@@ -1,0 +1,181 @@
+/* ============================================================================
+   Liquid glass and weightless motion
+   ============================================================================ */
+:root {
+  --bm-rim: inset 0 1px 0 #ffffffa6, inset 0 -1px 0 #ffffff2e, inset 1px 0 0 #ffffff40, inset 0 0 22px #ffffff14;
+}
+
+/* ---- navigation: a floating capsule (glass lives on ::before, so menus stay free) ---- */
+.bm-editorial-nav.bm-editorial-nav,
+.bm-editorial-nav.bm-nav-solid { background: transparent; border-color: transparent; box-shadow: none; backdrop-filter: none; }
+.bm-editorial-nav .bm-editorial-nav-inner {
+  isolation: isolate;
+  height: 3.9rem;
+  margin-top: .6rem;
+  padding-inline: 1rem;
+  border: 0;
+}
+.bm-editorial-nav .bm-editorial-nav-inner::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 99px;
+  background: linear-gradient(135deg, #ffffff2b, #ffffff0a 45%, #ffffff1f);
+  backdrop-filter: blur(10px) saturate(1.7);
+  box-shadow: var(--bm-rim), 0 12px 34px #06140d40;
+}
+.bm-editorial-nav.bm-nav-solid .bm-editorial-nav-inner::before {
+  background: linear-gradient(135deg, #ffffffc4, #ffffff8c 50%, #ffffffb3);
+  box-shadow: var(--bm-rim), 0 12px 34px #1f33261f;
+}
+
+/* ---- liquid glass surfaces ---- */
+.bm-editorial-weather,
+.bm-editorial-destinations,
+.bm-editorial-cta-ghost,
+.bm-journey-card,
+.bm-journey-labels button {
+  border: 1px solid #ffffff38;
+  background: linear-gradient(135deg, #ffffff24, #ffffff08 40%, #ffffff17), #10231b80;
+  backdrop-filter: blur(12px) saturate(1.6);
+  box-shadow: var(--bm-rim), 0 18px 44px #04100a4d;
+}
+/* these sit over moving clouds, where re-blurring every frame costs too much */
+.bm-editorial-destinations,
+.bm-editorial-cta-ghost { backdrop-filter: none; }
+.bm-editorial-weather { border-radius: 1.3rem; }
+.bm-editorial-destinations { border-radius: 1.5rem; }
+.bm-editorial-destination { border-radius: 1rem; }
+.bm-editorial-destination img { border-radius: .7rem; }
+.bm-journey-card { border-radius: 1.75rem; background-color: #10231ba6; }
+.bm-journey-labels button { border-radius: 1.1rem; }
+
+.bm-editorial-search {
+  border-color: #ffffffd9;
+  border-radius: 1.75rem;
+  background: linear-gradient(135deg, #ffffffd9, #ffffff8f 45%, #fff6e3c4);
+  backdrop-filter: blur(16px) saturate(1.8);
+  box-shadow: var(--bm-rim), 0 24px 60px #4a3a1a21;
+}
+.bm-editorial-service { border-radius: 1.6rem; box-shadow: 0 18px 40px #2b21101f; }
+.bm-editorial-service-content svg { background: #ffffff2e; backdrop-filter: blur(8px) saturate(1.6); box-shadow: var(--bm-rim); }
+.bm-editorial-service-links { gap: .6rem; border: 0; }
+.bm-editorial-service-links a {
+  padding-inline: 1.1rem;
+  border: 1px solid #ffffffe6;
+  border-radius: 99px;
+  background: linear-gradient(135deg, #fffffff2, #ffffff73);
+  box-shadow: var(--bm-rim), 0 8px 22px #4a3a1a1f;
+}
+.bm-editorial-service-links a:hover { text-decoration: none; }
+
+/* refraction, where the engine supports it */
+.bm-lens .bm-editorial-weather { backdrop-filter: url(#bm-liquid-lens) blur(5px) saturate(1.8); }
+.bm-lens .bm-editorial-nav:not(.bm-nav-solid) .bm-editorial-nav-inner::before { backdrop-filter: url(#bm-liquid-lens) blur(6px) saturate(1.8); }
+
+/* highlight that follows the pointer */
+@media (hover: hover) {
+  .bm-editorial-weather,
+  .bm-editorial-destinations,
+  .bm-editorial-search,
+  .bm-editorial-service,
+  .bm-editorial-service-links a,
+  .bm-journey-card { position: relative; }
+  :is(.bm-editorial-weather, .bm-editorial-destinations, .bm-editorial-search, .bm-editorial-service, .bm-editorial-service-links a, .bm-journey-card)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(16rem circle at var(--mx, 50%) var(--my, 0%), #ffffff38, transparent 65%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .35s ease;
+  }
+  :is(.bm-editorial-weather, .bm-editorial-destinations, .bm-editorial-search, .bm-editorial-service, .bm-editorial-service-links a, .bm-journey-card):hover::after { opacity: 1; }
+}
+
+/* ---- soft coloured light drifting behind the glass ---- */
+.bm-editorial-home { position: relative; }
+.bm-editorial-booking::before,
+.bm-editorial-services::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -3rem -2rem;
+  background:
+    radial-gradient(closest-side, #ffc9777a, transparent) 6% 20% / 34rem 22rem no-repeat,
+    radial-gradient(closest-side, #9fd8c875, transparent) 92% 45% / 36rem 26rem no-repeat,
+    radial-gradient(closest-side, #f4b9cf5c, transparent) 48% 95% / 30rem 20rem no-repeat;
+  pointer-events: none;
+}
+.bm-editorial-services { position: relative; isolation: isolate; }
+
+/* ---- rising glass bubbles ---- */
+.bm-air { position: fixed; z-index: 30; inset: 0; overflow: hidden; pointer-events: none; }
+.bm-air span {
+  position: absolute;
+  top: 100%;
+  border: 1px solid #ffffffa3;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #ffffffc7, #ffffff14 32%, transparent 58%, #ffe3b42e 100%);
+  box-shadow: inset 0 0 14px #ffffff66, 0 4px 18px #b7d8cc40;
+  opacity: 0;
+}
+
+/* ---- weightlessness ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .bm-air span { animation: bm-rise var(--rise) linear var(--start) infinite; }
+
+  .bm-editorial-weather { animation: bm-float 6s ease-in-out infinite; }
+  .bm-editorial-destination { animation: bm-float 7s ease-in-out infinite; }
+  .bm-editorial-destination:nth-child(2) { animation-delay: -1.7s; }
+  .bm-editorial-destination:nth-child(3) { animation-delay: -3.4s; }
+  .bm-editorial-destination:nth-child(4) { animation-delay: -5.1s; }
+  .bm-editorial-title em { display: inline-block; animation: bm-float 8s ease-in-out infinite; }
+  .bm-editorial-service-links a { animation: bm-float 6.5s ease-in-out infinite; }
+  .bm-editorial-service-links a:nth-child(even) { animation-delay: -3.2s; }
+  .bm-editorial-booking { animation: bm-float-soft 9s ease-in-out infinite; }
+  .bm-editorial-services::before,
+  .bm-editorial-booking::before { animation: bm-drift 18s ease-in-out infinite alternate; }
+  .bm-journey-card { animation: bm-float-soft 7.5s ease-in-out infinite; }
+  .bm-journey-labels button { animation: bm-float-soft 5s ease-in-out infinite; }
+
+  /* hold still while being read or used */
+  :is(.bm-editorial-weather, .bm-editorial-destination, .bm-editorial-service-links a, .bm-journey-labels button):is(:hover, :focus-visible),
+  :is(.bm-editorial-booking, .bm-journey-card):is(:hover, :focus-within) { animation-play-state: paused; }
+
+  .bm-editorial-service, .bm-editorial-service-links a, .bm-editorial-cta { transition: scale .45s cubic-bezier(.3,1.6,.5,1), box-shadow .3s ease; }
+  .bm-editorial-service:hover, .bm-editorial-service-links a:hover, .bm-editorial-cta:hover { scale: 1.025; }
+}
+
+/* `translate` leaves the transforms used for reveals and parallax alone */
+@keyframes bm-float { 50% { translate: 0 -8px; } }
+@keyframes bm-float-soft { 50% { translate: 0 -4px; } }
+@keyframes bm-drift { to { translate: 2.5rem -2rem; } }
+@keyframes bm-rise {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  8%, 75% { opacity: .75; }
+  25% { transform: translate3d(28px, -28vh, 0); }
+  50% { transform: translate3d(-18px, -56vh, 0); }
+  75% { transform: translate3d(24px, -84vh, 0); }
+  100% { transform: translate3d(0, -115vh, 0); opacity: 0; }
+}
+/* sections surface out of a soft haze */
+@keyframes bm-scroll-reveal-in {
+  from { opacity: 0; transform: translate3d(0, 56px, 0) scale(.96); filter: blur(10px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+
+@media (max-width: 720px) {
+  .bm-air span:nth-child(even) { display: none; }
+  .bm-editorial-nav .bm-editorial-nav-inner { height: 3.5rem; padding-inline: .6rem; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .bm-editorial-weather, .bm-editorial-destinations, .bm-journey-card, .bm-journey-labels button { background: #14281e; backdrop-filter: none; }
+  .bm-editorial-search { background: #fffdf8; backdrop-filter: none; }
+  .bm-editorial-nav .bm-editorial-nav-inner::before { background: #14281e; backdrop-filter: none; }
+  .bm-editorial-nav.bm-nav-solid .bm-editorial-nav-inner::before { background: #fffdf8; }
+  .bm-air { display: none; }
+}

@@ -47,6 +47,13 @@
     linear-gradient(180deg, #16271eb3 0%, transparent 29%);
 }
 
+.bm-editorial-scenes[data-view="3d"]::after {
+  background:
+    linear-gradient(90deg, #10251ecc 0%, #13271e8c 28%, transparent 54%),
+    linear-gradient(0deg, #12241de6 0%, transparent 20%),
+    linear-gradient(180deg, #16271e8c 0%, transparent 18%);
+}
+
 .bm-editorial-scenes img {
   object-fit: cover;
   object-position: var(--bm-mobile-position, var(--bm-landscape-position));

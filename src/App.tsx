@@ -6,6 +6,8 @@ import { ArrowUpRight, Bike, Bus, Compass, Home, Mountain } from 'lucide-react'
 import { BookingSearchBar, type SearchFilters } from './components/BookingSearchBar'
 import { CloudCurtainIntro } from './components/CloudAtmosphere'
 import { ExploreToolsSection } from './components/ExploreToolsSection'
+import { ScrollJourney } from './components/journey/ScrollJourney'
+import { AirLayer } from './components/AirLayer'
 import { FogSpotlightReveal } from './components/FogSpotlightReveal'
 import { Footer } from './components/Footer'
 import { HeroSection } from './components/HeroSection'
@@ -150,7 +152,7 @@ export default function App() {
   const [currentRoute, setCurrentRoute] = useState<AppRoute>(() => readRouteFromUrl())
   const [lang, setLang] = useState<'vi' | 'en'>('vi')
   const [activeDestinationId, setActiveDestinationId] = useState<DestinationId>('taxua')
-  const [curtainKey, setCurtainKey] = useState(0)
+  const [curtainKey, setCurtainKey] = useState(1)
   const [filters, setFilters] = useState<SearchFilters>({
     service: 'combo',
     pickupCity: 'Hà Nội',
@@ -485,6 +487,8 @@ export default function App() {
         />
       )}
 
+      {currentRoute === '/' && <AirLayer />}
+
       <Navbar
         currentRoute={currentRoute}
         onNavigate={navigateTo}
@@ -528,15 +532,29 @@ export default function App() {
               onSubmitSearch={handleSearchSubmit}
             />
 
+            <ScrollJourney
+              destinations={destinations}
+              lang={lang}
+              onViewStays={(id) => {
+                handleSelectDestination(id)
+                setHomestayRegion(id)
+                navigateTo('/homestay')
+              }}
+              onPlanTrip={(id) => {
+                handleSelectDestination(id)
+                document.getElementById('lich-trinh')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+              }}
+            />
+
             <section className="bm-editorial-services bm-editorial-width" aria-labelledby="home-services-title">
-              <div className="bm-editorial-section-heading">
+              <div className="bm-editorial-section-heading bm-scroll-reveal">
                 <h2 id="home-services-title">Đi xa theo cách của bạn.</h2>
                 <p>Chọn một chuyến xe, một nơi thức dậy giữa mây, hoặc tự lái qua những cung đường đèo.</p>
               </div>
 
               <div className="bm-editorial-service-grid">
                 {PAGE_SHOWCASE_PORTALS.slice(0, 3).map((portal) => (
-                  <a key={portal.route} href={portal.route} className="bm-editorial-service"
+                  <a key={portal.route} href={portal.route} className="bm-editorial-service bm-scroll-reveal"
                     onClick={(event) => {
                       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                       event.preventDefault()
