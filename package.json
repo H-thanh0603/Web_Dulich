@@ -13,6 +13,7 @@
     "test": "node --test server/*.test.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@oddbird/popover-polyfill": "^0.7.3",
     "lucide-react": "^1.88.0",
     "react": "^19.3.1",

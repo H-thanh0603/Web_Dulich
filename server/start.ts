@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { extname, resolve } from 'node:path'
 import { makeApi } from './api.ts'
+import { claudeFromEnv } from './chat.ts'
 import { SECURITY_HEADERS } from './headers.ts'
 
 process.umask(0o077)
@@ -16,7 +17,8 @@ if (process.env.NODE_ENV === 'production') {
   if (!adminHash || !/^[a-f0-9]{64}$/i.test(adminHash)) throw new Error('Thiếu khóa quản trị hợp lệ.')
   if (!process.env.BANMAY_DB) throw new Error('BANMAY_DB phải trỏ tới ổ đĩa bền vững.')
 }
-const api = makeApi({ file: resolve(process.env.BANMAY_DB ?? '.data/banmay.sqlite'), origin, adminHash, trustProxy: process.env.BANMAY_TRUST_PROXY === '1' })
+const api = makeApi({ file: resolve(process.env.BANMAY_DB ?? '.data/banmay.sqlite'), origin, adminHash, trustProxy: process.env.BANMAY_TRUST_PROXY === '1',
+  jevKey: process.env.TYPESAFE_API_KEY, claude: claudeFromEnv() })
 const routes = new Set(['/', '/xe-cabin', '/homestay', '/thue-xe-may', '/ban-do-may', '/cam-nang', '/admin', '/quyen-rieng-tu'])
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',

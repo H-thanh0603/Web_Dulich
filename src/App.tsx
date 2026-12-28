@@ -1,9 +1,12 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { api, ApiError } from './data/api'
+import { makeAgentTools, type AgentContext } from './data/agentTools'
+import { applyIntent, type Intent } from './data/intent'
 import { addDays, countNights, getOfferListing, todayInVietnam, type AdminData, type BookingListing, type Plan } from './data/booking'
 import { ArrowUpRight, Bike, Bus, Compass, Home, Mountain } from 'lucide-react'
 import { BookingSearchBar, type SearchFilters } from './components/BookingSearchBar'
+import { ChatWidget } from './components/ChatWidget'
 import { CloudCurtainIntro } from './components/CloudAtmosphere'
 import { ExploreToolsSection } from './components/ExploreToolsSection'
 import { ScrollJourney } from './components/journey/ScrollJourney'
@@ -321,9 +324,11 @@ export default function App() {
     }, 3400)
   }
 
-  const navigateTo = (route: AppRoute) => {
+  /** `after` chạy khi trang mới đã dựng xong trong DOM. */
+  const navigateTo = (route: AppRoute, after?: () => void) => {
     if (route === currentRoute) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
+      after?.()
       return
     }
 
@@ -340,6 +345,7 @@ export default function App() {
         setCurrentRoute(route)
       })
       window.scrollTo({ top: 0, behavior: 'auto' })
+      after?.()
     }
 
     // Directional SPA navigation transition (modern-web-guidance: directional-navigation-transitions)
@@ -396,6 +402,65 @@ export default function App() {
     document.getElementById('listings')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     const destName = DESTINATIONS.find((d) => d.id === next.destination)?.name ?? ''
     showToast(`Đang hiển thị dịch vụ tại ${destName} (${countNights(next.checkIn, next.checkOut)} đêm · ${next.guests} khách)`)
+  }
+
+  const handlePaletteIntent = (intent: Intent, listing?: TravelListing) => {
+    const next = applyIntent(filters, intent)
+    if (listing || !(intent.service || intent.destination)) {
+      setFilters(next)
+      if (listing) return setSelectedListing(listing)
+    }
+    if (intent.service === 'cabin' || intent.service === 'motorbike' || intent.service === 'homestay') {
+      return handleSearchSubmit(next)
+    }
+    navigateTo('/', () => {
+      if (intent.service) return handleSearchSubmit(next)
+      if (intent.destination) {
+        setFilters(next)
+        setActiveDestinationId(next.destination)
+        setListingCategory('all')
+        setListingDestFilter(next.destination)
+      }
+      document.getElementById(intent.destination ? 'listings' : 'lich-trinh')?.scrollIntoView({ behavior: 'smooth' })
+    })
+  }
+
+  const agentListings = useEffectEvent(() => listings)
+  const agentOpenBooking = useEffectEvent<AgentContext['openBooking']>((listing, patch) => {
+    if (selectedListing) return false
+    setFilters((prev) => ({ ...prev, ...patch }))
+    setSelectedListing(listing)
+    return true
+  })
+
+  // WebMCP: chỉ chạy trên trình duyệt có document.modelContext, nơi khác bỏ qua
+  useEffect(() => {
+    const { modelContext } = document as Document & {
+      modelContext?: { registerTool: (tool: object, options: { signal: AbortSignal }) => unknown }
+    }
+    if (!modelContext) return
+    const controller = new AbortController()
+    for (const tool of makeAgentTools({
+      listings: () => agentListings(),
+      availability: api.availability,
+      openBooking: (listing, patch) => agentOpenBooking(listing, patch),
+    })) {
+      void Promise.resolve(modelContext.registerTool(tool, { signal: controller.signal }))
+        .catch((error: unknown) => console.warn('WebMCP:', error))
+    }
+    return () => controller.abort()
+  }, [])
+
+  const handleChatView = (view: 'weather' | 'lookup' | 'plan' | 'guide', destination?: DestinationId) => {
+    if (destination) handleSelectDestination(destination)
+    if (view === 'weather') setWeatherOpen(true)
+    else if (view === 'plan') navigateTo('/ban-do-may')
+    else if (view === 'guide') navigateTo('/cam-nang')
+    else {
+      setLookupSeed('')
+      setLookupPhone('')
+      setLookupOpen(true)
+    }
   }
 
   const handleBookComboFromCabin = (fare: PickupFare) => {
@@ -723,6 +788,7 @@ export default function App() {
             <section className="mx-auto max-w-[760px] space-y-5 px-5 pt-28 pb-20">
               <h1 className="text-3xl font-bold">Chính sách quyền riêng tư</h1>
               <p>BảnMây Travel sử dụng họ tên, số điện thoại, ngày đi và thông tin trong yêu cầu để liên hệ, xác nhận và hỗ trợ đặt dịch vụ.</p>
+              <p>Câu bạn gõ ở ô tìm nhanh và khung trò chuyện có thể được gửi tới TypeSafe (mô hình Jev) hoặc Anthropic (mô hình Claude) để trả lời. Vui lòng không nhập thông tin cá nhân vào hai nơi này.</p>
               <p>Nhân viên có quyền quản trị xử lý thông tin liên hệ. Khi tra cứu, hệ thống yêu cầu mã đơn và số điện thoại rồi chỉ hiển thị thông tin chuyến đi và trạng thái.</p>
               <p>Phiên quản trị sử dụng cookie. Danh sách yêu thích được lưu trên trình duyệt của bạn. Tên và nội dung đánh giá sẽ xuất hiện công khai sau khi được duyệt.</p>
               <p>Vui lòng tránh nhập thông tin thanh toán hoặc giấy tờ tùy thân vào ghi chú. Để hỏi về dữ liệu hoặc yêu cầu cập nhật, xóa dữ liệu, hãy liên hệ <a className="underline" href="mailto:lienhe@banmaytravel.vn">lienhe@banmaytravel.vn</a>.</p>
@@ -811,6 +877,14 @@ export default function App() {
       )}
 
       {/* Native <dialog> Modals (lazy-loaded on demand for minimal initial JS) */}
+      {currentRoute !== '/admin' && (
+        <ChatWidget
+          listings={listings}
+          onBook={(listing, intent) => handlePaletteIntent(intent, listing)}
+          onView={handleChatView}
+        />
+      )}
+
       <Suspense fallback={null}>
         {weatherOpen && (
           <WeatherRadarModal
@@ -903,6 +977,7 @@ export default function App() {
             onNavigate={navigateTo}
             onSelectDestination={handleSelectDestination}
             onSelectListing={setSelectedListing}
+            onIntent={handlePaletteIntent}
             onOpenWeather={() => setWeatherOpen(true)}
             onOpenLookup={() => {
               setLookupSeed('')

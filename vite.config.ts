@@ -4,12 +4,14 @@ import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath } from 'node:url'
 
 import { makeApi } from './server/api.ts'
+import { claudeFromEnv } from './server/chat.ts'
 import { SECURITY_HEADERS } from './server/headers.ts'
 
 function bookingApi() {
   const install = (server: Pick<import('vite').ViteDevServer, 'httpServer' | 'middlewares'>) => {
     const api = makeApi({ file: process.env.BANMAY_DB ?? '.data/banmay.sqlite',
-      origin: process.env.BANMAY_ORIGIN, adminHash: process.env.BANMAY_ADMIN_KEY_SHA256 })
+      origin: process.env.BANMAY_ORIGIN, adminHash: process.env.BANMAY_ADMIN_KEY_SHA256,
+      jevKey: process.env.TYPESAFE_API_KEY, claude: claudeFromEnv() })
     server.middlewares.use((request, response, next) => {
       if (request.url?.startsWith('/api/')) void api.handle(request, response)
       else next()

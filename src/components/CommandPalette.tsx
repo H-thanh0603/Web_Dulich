@@ -20,6 +20,9 @@ import {
   type TravelListing,
 } from '../data/travelData'
 import type { AppRoute } from './Navbar'
+import { api } from '../data/api'
+import { todayInVietnam } from '../data/booking'
+import { fold, mergeIntent, parseIntent, rankListings, type Intent, type JevResult } from '../data/intent'
 import { ModalDialog } from './ModalDialog'
 
 interface CommandPaletteProps {
@@ -32,6 +35,7 @@ interface CommandPaletteProps {
   onOpenWeather: () => void
   onOpenLookup: () => void
   onReplayCurtain: () => void
+  onIntent: (intent: Intent, listing?: TravelListing) => void
 }
 
 interface PaletteEntry {
@@ -41,6 +45,22 @@ interface PaletteEntry {
   subtitle: string
   icon: typeof Compass
   run: () => void
+}
+
+const SERVICE_LABELS: Record<NonNullable<Intent['service']>, string> = {
+  combo: 'Combo', cabin: 'Xe cabin', homestay: 'Homestay', motorbike: 'Thuê xe máy', tour: 'Tour', food: 'Ẩm thực',
+}
+
+function describeIntent({ service, destination, pickupCity, guests, checkIn, nights, maxPrice }: Intent) {
+  return [
+    service && SERVICE_LABELS[service],
+    DESTINATIONS.find((d) => d.id === destination)?.name,
+    pickupCity && `từ ${pickupCity}`,
+    guests && `${guests} khách`,
+    checkIn && `đi ${checkIn.split('-').reverse().join('/')}`,
+    nights && `${nights} đêm`,
+    maxPrice && `tối đa ${formatVnd(maxPrice)}`,
+  ].filter(Boolean).join(' · ')
 }
 
 export function CommandPalette({
@@ -53,10 +73,23 @@ export function CommandPalette({
   onOpenWeather,
   onOpenLookup,
   onReplayCurtain,
+  onIntent,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
+  const [jevAnswer, setJevAnswer] = useState<{ query: string; result: JevResult } | null>(null)
+  const jev = jevAnswer?.query === query.trim() ? jevAnswer.result : null
+
+  // Câu dài mới hỏi Jev, chờ khách ngừng gõ. Lỗi thì vẫn còn bộ luật tại chỗ.
+  useEffect(() => {
+    const q = query.trim()
+    if (!open || q.length < 8 || !q.includes(' ')) return
+    const timer = window.setTimeout(() => {
+      void api.intent(q).then((result) => setJevAnswer({ query: q, result })).catch(() => {})
+    }, 400)
+    return () => window.clearTimeout(timer)
+  }, [open, query])
 
   const entries = useMemo<PaletteEntry[]>(() => {
     const pages: PaletteEntry[] = [
@@ -108,15 +141,43 @@ export function CommandPalette({
   }, [catalogListings, onNavigate, onOpenLookup, onOpenWeather, onReplayCurtain, onSelectDestination, onSelectListing])
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = fold(query.trim())
     if (!q) return entries.slice(0, 10)
-    return entries.filter(
-      (e) =>
-        e.title.toLowerCase().includes(q) ||
-        e.subtitle.toLowerCase().includes(q) ||
-        e.group.toLowerCase().includes(q),
-    )
-  }, [entries, query])
+    const textMatches = entries.filter((e) => fold(`${e.title}\n${e.subtitle}\n${e.group}`).includes(q))
+    const intent = mergeIntent(parseIntent(query, todayInVietnam()), jev)
+
+    if (jev && jev.view !== 'search') {
+      const place = DESTINATIONS.find((d) => d.id === intent?.destination)
+      const views = {
+        weather: { title: `Xem biển mây${place ? ` ${place.name}` : ''}`, icon: CloudSun,
+          run: () => { if (place) onSelectDestination(place.id); onOpenWeather() } },
+        lookup: { title: 'Tra cứu đơn đặt của bạn', icon: PackageSearch, run: onOpenLookup },
+        plan: { title: 'Lập lịch trình trên bản đồ mây', icon: Mountain, run: () => onNavigate('/ban-do-may') },
+        guide: { title: 'Mở cẩm nang và hành trang', icon: Compass, run: () => onNavigate('/cam-nang') },
+      }
+      return [{ id: 'intent', group: 'Jev gợi ý', subtitle: 'Enter để mở', ...views[jev.view] }, ...textMatches]
+    }
+    if (!intent) return textMatches
+
+    const matches = rankListings(catalogListings, intent, jev).map((l): PaletteEntry => ({
+      id: `l-${l.id}`,
+      group: 'Khớp ý bạn',
+      title: l.title,
+      subtitle: `${l.location} · ${formatVnd(l.price)}${l.unit}`,
+      icon: Home,
+      run: () => onIntent(intent, l),
+    }))
+    const card: PaletteEntry = {
+      id: 'intent',
+      group: `${jev ? 'Jev · ' : ''}${matches.length ? `${matches.length} dịch vụ khớp bên dưới` : 'Đặt bộ lọc theo câu bạn gõ'}`,
+      title: describeIntent(intent) || 'Dịch vụ hợp ý bạn',
+      subtitle: 'Enter để áp dụng',
+      icon: Sparkles,
+      run: () => onIntent(intent),
+    }
+    const shown = new Set(matches.map((e) => e.id))
+    return [card, ...matches, ...textMatches.filter((e) => !shown.has(e.id))]
+  }, [entries, query, catalogListings, onIntent, jev, onNavigate, onSelectDestination, onOpenWeather, onOpenLookup])
 
   const clampedIdx = Math.min(activeIndex, Math.max(0, filtered.length - 1))
 
@@ -177,7 +238,7 @@ export function CommandPalette({
           autoCorrect="off"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="Gõ 'xe cabin', 'PG-1', 'Tà Xùa', 'bản đồ mây', 'vén mây'..."
+          placeholder="Thử 'homestay tà xùa 2 người thứ 7 dưới 700k'"
           className="min-h-[48px] w-full rounded-2xl border border-forest-900/18 bg-cloud pr-4 pl-10 text-sm font-semibold text-ink focus:bg-white"
         />
       </div>

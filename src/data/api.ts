@@ -1,5 +1,6 @@
 import type { AdminData, BookingRequest, Catalog, PublicBooking } from './booking'
 import type { TravelerReview } from './travelData'
+import type { ChatReply, ChatTurn, JevResult } from './intent'
 
 async function request<T>(path: string, method: string, body?: unknown): Promise<T> {
   const response = await fetch(`/api${path}`, {
@@ -24,6 +25,8 @@ export class ApiError extends Error {
 }
 
 export const api = {
+  chat: (messages: ChatTurn[]) => request<ChatReply>('/chat', 'POST', { messages }),
+  intent: (query: string) => request<JevResult>('/intent', 'POST', { query }),
   catalog: () => request<Catalog>('/catalog', 'GET'),
   availability: (checkIn: string, checkOut: string) =>
     request<Record<string, number>>(`/availability?${new URLSearchParams({ checkIn, checkOut })}`, 'GET'),

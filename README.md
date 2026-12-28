@@ -25,6 +25,10 @@ BANMAY_ADMIN_KEY_SHA256=gia_tri_tu_lenh_admin_key
 PORT=4173
 ```
 
+Để ô tìm nhanh (Ctrl+K) dùng Jev AI, thêm `TYPESAFE_API_KEY=…` vào `.env`. Khóa chỉ nằm trên máy chủ. Không có khóa thì ô tìm vẫn chạy bằng bộ luật từ khóa. Máy chủ giới hạn 5.000 lượt hỏi Jev mỗi ngày.
+
+Chatbot ở góc phải dưới trả lời bằng Claude khi có `ANTHROPIC_API_KEY=…` trong `.env` (mô hình `claude-opus-5-6`, cần lưu dữ liệu 30 ngày). Không có khóa này thì chatbot dùng Jev và câu trả lời soạn sẵn. Giới hạn 300 tin nhắn mỗi ngày cho cả trang.
+
 Sau khi thiết lập biến môi trường, chạy `pnpm build` rồi `pnpm start`. Nếu proxy đặt lại `X-Real-IP` từ địa chỉ kết nối và là đường vào duy nhất, bật `BANMAY_TRUST_PROXY=1` để giới hạn yêu cầu theo IP. Giữ SQLite ngoài thư mục `dist` và chỉ cấp quyền đọc/ghi cho người chạy dịch vụ. Cấu hình hosting tĩnh trong repo chỉ phục vụ frontend. Để nhận đơn trên một tên miền đang dùng hosting tĩnh, cần chuyển sang máy chủ Node cùng origin hoặc cấu hình proxy `/api/*` về API có ổ đĩa bền vững.
 
 ## Bàn giao vận hành

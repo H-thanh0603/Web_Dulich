@@ -1,6 +1,8 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { isIP } from 'node:net'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { makeChat, type ClaudeClient } from './chat.ts'
+import { makeJev } from './jev.ts'
 import { InputError, object, openStore } from './store.ts'
 
 const sessionAge = 8 * 60 * 60
@@ -27,8 +29,10 @@ async function jsonBody(request: IncomingMessage) {
   }
 }
 
-export function makeApi({ file, origin, adminHash, trustProxy = false }: { file: string; origin?: string; adminHash?: string; trustProxy?: boolean }) {
+export function makeApi({ file, origin, adminHash, trustProxy = false, jevKey, claude }: { file: string; origin?: string; adminHash?: string; trustProxy?: boolean; jevKey?: string; claude?: ClaudeClient }) {
   const store = openStore(file)
+  const jev = jevKey ? makeJev(jevKey) : null
+  const chat = makeChat({ store, jev, claude })
   const secure = origin?.startsWith('https:') ?? false
   const cookieName = secure ? '__Host-banmay-admin' : 'banmay-admin'
   const credential = /^[a-f\d]{64}$/i.test(adminHash ?? '') ? adminHash!.toLowerCase() : ''
@@ -85,6 +89,22 @@ export function makeApi({ file, origin, adminHash, trustProxy = false }: { file:
       }
       if (method === 'GET' && endpoint === '/api/cabin') {
         return reply(response, 200, { occupied: store.occupied(Object.fromEntries(url.searchParams)) })
+      }
+      if (method === 'POST' && endpoint === '/api/intent') {
+        if (!jev) throw new InputError('Chưa cấu hình Jev trên máy chủ.', 503)
+        const { query } = await jsonBody(request)
+        if (typeof query !== 'string' || query.trim().length < 2 || query.length > 200) {
+          throw new InputError('Câu tìm kiếm không hợp lệ.')
+        }
+        limit(`intent:${ip}`, 120, 10 * 60000)
+        limit('intent:all', 5000, 24 * 60 * 60000) // trần chi phí mỗi ngày
+        return reply(response, 200, await jev(query.trim(), store.catalog().listings))
+      }
+      if (method === 'POST' && endpoint === '/api/chat') {
+        const { messages } = await jsonBody(request)
+        limit(`chat:${ip}`, 30, 10 * 60000)
+        limit('chat:all', 300, 24 * 60 * 60000) // trần chi phí mỗi ngày
+        return reply(response, 200, await chat(messages))
       }
       if (method === 'POST' && endpoint === '/api/bookings') {
         limit(`booking:${ip}`, 40, 10 * 60000)
